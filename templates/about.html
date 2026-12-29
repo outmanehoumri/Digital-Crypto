@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}À propos{% endblock %}
+{% block page_icon %}bi-info-circle-fill{% endblock %}
+{% block page_title %}À propos du projet{% endblock %}
+{% block page_sub %}Objectifs, technologies, algorithmes implémentés et architecture logicielle{% endblock %}
+
+{% block topbar_actions %}
+<span class="badge badge-purple"><i class="bi bi-code-slash"></i> Python · Flask</span>
+{% endblock %}
+
+{% block content %}
+<!-- =============================== Objectifs =============================== -->
+<section class="hero card glow-blue mb-2">
+  <span class="badge badge-cyan mb-1"><i class="bi bi-mortarboard-fill"></i> Plateforme d'étude appliquée</span>
+  <h1>Comprendre la cryptographie <span class="gradient-text">par la pratique</span></h1>
+  <p>
+    Digital Crypto est une plateforme pédagogique qui réunit, dans une interface unique, les grands
+    algorithmes de chiffrement du texte et un module complet de chiffrement d'images fondé sur le
+    chaos déterministe. Toutes les opérations sont réellement exécutées par des algorithmes Python :
+    aucune valeur n'est simulée ni préenregistrée.
+  </p>
+  <div class="chip-list mt-2">
+    <span class="badge badge-blue">12 algorithmes de texte</span>
+    <span class="badge badge-purple">Chaîne d'image en 9 étapes</span>
+    <span class="badge badge-cyan">Mesures de sécurité en temps réel</span>
+    <span class="badge badge-green">Aucun framework front-end</span>
+  </div>
+</section>
+
+<!-- ============================ Objectifs détaillés ============================ -->
+<section class="grid grid-3 mb-2">
+  <div class="card stat-card">
+    <div class="stat-icon"><i class="bi bi-easel2-fill"></i></div>
+    <div>
+      <div class="algo-name">Pédagogie</div>
+      <div class="stat-label">Illustrer chaque algorithme, étape par étape, avec une explication claire de son principe et de ses limites.</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon purple"><i class="bi bi-cpu-fill"></i></div>
+    <div>
+      <div class="algo-name">Authenticité</div>
+      <div class="stat-label">Exécuter de véritables algorithmes en Python et n'afficher que des résultats réellement calculés.</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon green"><i class="bi bi-shield-lock-fill"></i></div>
+    <div>
+      <div class="algo-name">Vigilance</div>
+      <div class="stat-label">Distinguer clairement les algorithmes éducatifs des standards recommandés pour la production.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Technologies ============================ -->
+<section class="card mb-2">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title"><i class="bi bi-stack"></i> Technologies utilisées</h2>
+      <p class="card-sub">Une pile technique simple, robuste et entièrement locale</p>
+    </div>
+  </div>
+  <div class="grid grid-3">
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-filetype-py"></i></div>
+      <div><div class="algo-name">Python 3</div><div class="algo-desc">Langage principal du serveur et des algorithmes</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-server"></i></div>
+      <div><div class="algo-name">Flask</div><div class="algo-desc">Micro-framework web, routes et API JSON</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-braces"></i></div>
+      <div><div class="algo-name">Jinja2</div><div class="algo-desc">Moteur de gabarits HTML côté serveur</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+      <div><div class="algo-name">NumPy</div><div class="algo-desc">Calcul vectoriel et manipulation des tableaux d'octets</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-image"></i></div>
+      <div><div class="algo-name">Pillow &amp; OpenCV</div><div class="algo-desc">Lecture, prétraitement et reconstruction des images</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-shield-shaded"></i></div>
+      <div><div class="algo-name">PyCryptodome</div><div class="algo-desc">DES, 3DES, AES et RSA-OAEP</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-bar-chart-line-fill"></i></div>
+      <div><div class="algo-name">Matplotlib</div><div class="algo-desc">Génération des figures d'histogrammes RGB</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-filetype-js"></i></div>
+      <div><div class="algo-name">JavaScript &amp; Chart.js</div><div class="algo-desc">Interactivité front-end et graphiques dynamiques</div></div>
+    </div>
+    <div class="algo-item">
+      <div class="algo-icon"><i class="bi bi-palette-fill"></i></div>
+      <div><div class="algo-name">HTML5 &amp; CSS3</div><div class="algo-desc">Interface responsive, animations et thème sombre</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Algorithmes ============================ -->
+<section class="grid grid-main mb-2">
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title"><i class="bi bi-collection-fill"></i> Algorithmes implémentés</h2>
+      <span class="badge badge-blue">{{ algorithms|length }} au total</span>
+    </div>
+
+    <p class="form-label mb-1"><i class="bi bi-bookmark-fill"></i> Cryptographie classique</p>
+    <div class="grid grid-2 mb-2" style="gap:10px">
+      {% for algo in algorithms if algo.categorie == 'Classique' %}
+      <div class="algo-item">
+        <div class="algo-icon"><i class="bi bi-arrow-repeat"></i></div>
+        <div style="min-width:0"><div class="algo-name">{{ algo.nom }}</div><div class="algo-desc">{{ algo.famille }}</div></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <p class="form-label mb-1"><i class="bi bi-shield-shaded"></i> Cryptographie moderne</p>
+    <div class="grid grid-2" style="gap:10px">
+      {% for algo in algorithms if algo.categorie == 'Moderne' %}
+      <div class="algo-item">
+        <div class="algo-icon"><i class="bi bi-lock-fill"></i></div>
+        <div style="min-width:0"><div class="algo-name">{{ algo.nom }}</div><div class="algo-desc">{{ algo.famille }}</div></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="divider"></div>
+    <p class="form-label mb-1"><i class="bi bi-grid-3x3-gap-fill"></i> Module d'image</p>
+    <div class="chip-list">
+      <span class="badge badge-purple">Carte logistique chaotique</span>
+      <span class="badge badge-cyan">XOR</span>
+      <span class="badge badge-blue">Permutation P-Box</span>
+      <span class="badge badge-blue">Substitution S-Box</span>
+      <span class="badge badge-green">Diffusion CBC</span>
+      <span class="badge badge-amber">Contrôle AES-256-CBC</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title"><i class="bi bi-diagram-3-fill"></i> Architecture du projet</h2>
+    </div>
+    <div class="step-code" style="white-space:pre">crypto_lab/
+├── app.py                  Application Flask et routes
+├── config.py               Configuration centrale
+├── requirements.txt        Dépendances Python
+│
+├── algorithms/
+│   ├── classical/          Cesar, Affine, Vigenere, Hill, Transposition
+│   ├── modern/             Feistel, DES, 3DES, AES, RSA
+│   └── image/              Chaotic map, permutation, substitution,
+│                           diffusion, image_crypto
+│
+├── services/               text_service, image_service, analysis_service
+│
+├── templates/              base, dashboard, text_encryption,
+│                           image_encryption, lab, comparison, about
+│
+├── static/
+│   ├── css/style.css       Thème et animations
+│   ├── js/main.js          Scripts partages
+│   └── vendor/             Chart.js, Bootstrap Icons (local)
+│
+├── uploads/                Images envoyees par l'utilisateur
+└── outputs/                Images produites et cles RSA</div>
+    <div class="alert alert-info mt-2">
+      <i class="bi bi-info-circle-fill"></i>
+      <div>Architecture modulaire : chaque algorithme est isolé dans son fichier, les services font le lien avec l'interface web, et les gabarits restent purement présentationnels.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Sécurité ============================ -->
+<section class="card glow-purple">
+  <div class="card-head">
+    <h2 class="card-title"><i class="bi bi-shield-exclamation"></i> Recommandations de sécurité</h2>
+  </div>
+  <div class="grid grid-2">
+    <div class="alert alert-warn">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <div>
+        <strong>Usage pédagogique.</strong> César, Affine, Vigenère, Hill et les transpositions sont
+        cassables en quelques instants. DES et 3DES sont obsolètes (taille de bloc de 64 bits).
+        Ils ne doivent jamais protéger des données réelles.
+      </div>
+    </div>
+    <div class="alert alert-success">
+      <i class="bi bi-patch-check-fill"></i>
+      <div>
+        <strong>Bonnes pratiques appliquées.</strong> AES-256-GCM pour le chiffrement authentifié,
+        RSA-OAEP/SHA-256 pour l'échange de clés, jamais de nonce GCM réutilisé, clés aléatoires
+        générées par le module cryptographique du système d'exploitation.
+      </div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="grid grid-3">
+    <div class="metric"><div class="metric-label">Confidentialité</div><div class="metric-value">AES-256-GCM</div></div>
+    <div class="metric"><div class="metric-label">Asymétrie</div><div class="metric-value purple">RSA-OAEP</div></div>
+    <div class="metric"><div class="metric-label">Chiffrement hybride</div><div class="metric-value green">AES-GCM + RSA</div></div>
+  </div>
+</section>
+{% endblock %}

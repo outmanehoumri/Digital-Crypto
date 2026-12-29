@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block title %}Laboratoire interactif{% endblock %}
+{% block page_icon %}bi-sliders{% endblock %}
+{% block page_title %}Laboratoire interactif{% endblock %}
+{% block page_sub %}Expérimentez le cycle complet : chiffrement, déchiffrement et vérification de réversibilité{% endblock %}
+
+{% block topbar_actions %}
+<span class="badge badge-green"><i class="bi bi-check2-circle"></i> Vérification automatique</span>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-main mb-2">
+
+  <!-- ============================== Poste de travail ============================== -->
+  <section class="card glow-blue">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title"><i class="bi bi-sliders"></i> Poste de travail</h2>
+        <p class="card-sub">Choisissez un algorithme, saisissez un message et lancez l'expérience</p>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="algorithmSelect"><i class="bi bi-diagram-3-fill"></i> Algorithme</label>
+      <select class="form-select" id="algorithmSelect">
+        <optgroup label="Cryptographie classique">
+          {% for algo in algorithms if algo.categorie == 'Classique' %}
+          <option value="{{ algo.id }}">{{ algo.nom }}</option>
+          {% endfor %}
+        </optgroup>
+        <optgroup label="Cryptographie moderne">
+          {% for algo in algorithms if algo.categorie == 'Moderne' %}
+          <option value="{{ algo.id }}">{{ algo.nom }}</option>
+          {% endfor %}
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group hidden" data-field="decalage">
+        <label class="form-label" for="paramDecalage"><i class="bi bi-shuffle"></i> Décalage (0 à 25)</label>
+        <input class="form-control" type="number" id="paramDecalage" min="0" max="25" value="7">
+      </div>
+      <div class="form-group hidden" data-field="a">
+        <label class="form-label" for="paramA"><i class="bi bi-hash"></i> Coefficient a</label>
+        <input class="form-control" type="number" id="paramA" value="5">
+      </div>
+      <div class="form-group hidden" data-field="b">
+        <label class="form-label" for="paramB"><i class="bi bi-hash"></i> Coefficient b</label>
+        <input class="form-control" type="number" id="paramB" value="8">
+      </div>
+      <div class="form-group hidden" data-field="cle">
+        <label class="form-label" for="paramCle"><i class="bi bi-key-fill"></i> Clé / phrase secrète</label>
+        <input class="form-control" type="text" id="paramCle" value="CRYPTOLAB" autocomplete="off">
+      </div>
+      <div class="form-group hidden" data-field="matrice">
+        <label class="form-label" for="paramMatrice"><i class="bi bi-grid-3x3-gap-fill"></i> Matrice-clé 2×2</label>
+        <input class="form-control mono" type="text" id="paramMatrice" value="1 2 3 5" autocomplete="off">
+      </div>
+      <div class="form-group hidden" data-field="lignes">
+        <label class="form-label" for="paramLignes"><i class="bi bi-distribute-vertical"></i> Nombre de lignes</label>
+        <input class="form-control" type="number" id="paramLignes" min="2" max="40" value="4">
+      </div>
+      <div class="form-group hidden" data-field="motcle">
+        <label class="form-label" for="paramMotCle"><i class="bi bi-key"></i> Mot-clé de transposition</label>
+        <input class="form-control" type="text" id="paramMotCle" value="SECRET" autocomplete="off">
+      </div>
+      <div class="form-group hidden" data-field="tours">
+        <label class="form-label" for="paramTours"><i class="bi bi-arrow-repeat"></i> Nombre de tours</label>
+        <input class="form-control" type="number" id="paramTours" min="4" max="32" value="16">
+      </div>
+      <div class="form-group hidden" data-field="configaes">
+        <label class="form-label" for="paramConfigAes"><i class="bi bi-shield-shaded"></i> Configuration AES</label>
+        <select class="form-select" id="paramConfigAes">
+          {% for config in aes_configs %}
+          <option value="{{ config.id }}" {% if config.id == 'aes-256-gcm' %}selected{% endif %}>{{ config.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group hidden" id="rsaPanel">
+      <label class="form-label"><i class="bi bi-key-fill"></i> Paire de clés RSA</label>
+      <div class="input-group">
+        <select class="form-select" id="paramRsaBits">
+          {% for size in rsa_sizes %}<option value="{{ size }}" {% if size == 2048 %}selected{% endif %}>RSA-{{ size }} bits</option>{% endfor %}
+        </select>
+        <button type="button" class="btn btn-accent" id="generateRsaBtn"><i class="bi bi-plus-circle-fill"></i> Générer</button>
+      </div>
+      <p class="form-hint" id="rsaStatus">Aucune paire générée : lancez une génération avant l'expérience.</p>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="textInput"><i class="bi bi-fonts"></i> Message clair à chiffrer</label>
+      <textarea class="form-control" id="textInput" rows="5" placeholder="Saisissez le message de l'expérience...">Cryptographie : confidentialité, intégrité et authenticité de l'information.</textarea>
+    </div>
+
+    <div class="btn-group">
+      <button type="button" class="btn btn-primary" id="runBtn"><i class="bi bi-play-circle-fill"></i> Lancer l'expérience</button>
+      <button type="button" class="btn btn-ghost" id="randomKeyBtn"><i class="bi bi-dice-5-fill"></i> Clé aléatoire</button>
+      <button type="button" class="btn btn-danger" id="clearBtn"><i class="bi bi-eraser-fill"></i> Effacer</button>
+    </div>
+  </section>
+
+  <!-- ================================ Explication ================================ -->
+  <section class="card glow-purple">
+    <div class="card-head">
+      <h2 class="card-title"><i class="bi bi-book-half"></i> Fiche de l'algorithme</h2>
+    </div>
+    <h3 class="mb-1" id="algoName">—</h3>
+    <div class="chip-list mb-2">
+      <span class="badge badge-blue" id="algoCategory">—</span>
+      <span class="badge badge-cyan" id="algoFamily">—</span>
+      <span class="badge badge-purple" id="algoSpace">—</span>
+    </div>
+    <p class="form-label mb-1"><i class="bi bi-diagram-2-fill"></i> Principe</p>
+    <p style="font-size:13px;color:var(--text-soft)" id="algoPrinciple">—</p>
+    <p class="form-label mb-1 mt-2"><i class="bi bi-shield-exclamation"></i> Sécurité</p>
+    <p style="font-size:13px;color:var(--text-soft)" id="algoSecurity">—</p>
+    <div class="alert alert-warn mt-2">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <div id="algoWarningText">—</div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================ Cycle complet ============================ -->
+<section class="card mb-2">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title"><i class="bi bi-arrow-repeat"></i> Cycle chiffrement → déchiffrement</h2>
+      <p class="card-sub">Le message est chiffré puis immédiatement déchiffré pour vérifier la réversibilité</p>
+    </div>
+    <span class="badge hidden" id="verdictBadge"></span>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="form-group mb-0">
+      <label class="form-label"><i class="bi bi-input-cursor-text"></i> Entrée</label>
+      <div class="result-box" id="boxPlain">Le message clair apparaîtra ici.</div>
+    </div>
+    <div class="form-group mb-0">
+      <label class="form-label"><i class="bi bi-lock-fill"></i> Chiffré</label>
+      <div class="result-box" id="boxCipher">Le texte chiffré apparaîtra ici.</div>
+    </div>
+    <div class="form-group mb-0">
+      <label class="form-label"><i class="bi bi-unlock-fill"></i> Déchiffré</label>
+      <div class="result-box" id="boxDecrypted">Le message déchiffré apparaîtra ici.</div>
+    </div>
+  </div>
+
+  <div class="metrics mt-2">
+    <div class="metric"><div class="metric-label">Temps de chiffrement</div><div class="metric-value" id="mEncTime">—</div></div>
+    <div class="metric"><div class="metric-label">Temps de déchiffrement</div><div class="metric-value purple" id="mDecTime">—</div></div>
+    <div class="metric"><div class="metric-label">Taille d'entrée</div><div class="metric-value" id="mIn">—</div></div>
+    <div class="metric"><div class="metric-label">Taille de sortie</div><div class="metric-value" id="mOut">—</div></div>
+    <div class="metric"><div class="metric-label">Réversibilité</div><div class="metric-value green" id="mReversible">—</div></div>
+  </div>
+</section>
+
+<!-- ============================ Étapes de traitement ============================ -->
+<section class="card hidden" id="stepsCard">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title"><i class="bi bi-list-ol"></i> Étapes de traitement du chiffrement</h2>
+      <p class="card-sub" id="stepsSub">Détail pédagogique de la transformation</p>
+    </div>
+  </div>
+  <div id="stepsContent"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ALGORITHMS = {{ algorithms|tojson }};
+  const FIELD_MAP = {
+    cesar: ['decalage'], affine: ['a', 'b'], vigenere: ['cle'], hill: ['matrice'],
+    railfence: ['lignes'], columnar: ['motcle'], feistel: ['cle', 'tours'],
+    des: ['cle'], '3des': ['cle'], aes: ['cle', 'configaes'], rsa: []
+  };
+
+  const algorithmSelect = document.getElementById('algorithmSelect');
+  const textInput = document.getElementById('textInput');
+  const rsaPanel = document.getElementById('rsaPanel');
+  let rsaKid = '';
+
+  function currentAlgorithm() {
+    return ALGORITHMS.find((a) => a.id === algorithmSelect.value) || ALGORITHMS[0];
+  }
+
+  function updateFields() {
+    const algo = currentAlgorithm();
+    const visible = FIELD_MAP[algo.id] || [];
+    document.querySelectorAll('[data-field]').forEach((group) => {
+      group.classList.toggle('hidden', !visible.includes(group.dataset.field));
+    });
+    rsaPanel.classList.toggle('hidden', algo.id !== 'rsa');
+
+    document.getElementById('algoName').textContent = algo.nom;
+    document.getElementById('algoCategory').textContent = algo.categorie;
+    document.getElementById('algoFamily').textContent = algo.famille;
+    document.getElementById('algoSpace').textContent = 'Espace de clés : ' + (algo.espace_cles || '—');
+    document.getElementById('algoPrinciple').textContent = algo.principe;
+    document.getElementById('algoSecurity').textContent = algo.securite;
+  }
+
+  function collectParams() {
+    const id = algorithmSelect.value;
+    const needs = FIELD_MAP[id] || [];
+    const params = {};
+    const value = (elementId) => document.getElementById(elementId).value;
+
+    if (needs.includes('decalage')) params.decalage = value('paramDecalage');
+    if (needs.includes('a')) params.a = value('paramA');
+    if (needs.includes('b')) params.b = value('paramB');
+    if (needs.includes('cle')) params.cle = value('paramCle');
+    if (needs.includes('matrice')) params.matrice = value('paramMatrice');
+    if (needs.includes('lignes')) params.lignes = value('paramLignes');
+    if (needs.includes('motcle')) params.mot_cle = value('paramMotCle');
+    if (needs.includes('tours')) params.tours = value('paramTours');
+    if (needs.includes('configaes')) params.config_aes = value('paramConfigAes');
+
+    if (id === 'rsa') {
+      if (!rsaKid) throw new Error('Générez d\'abord une paire de clés RSA.');
+      params.cle = rsaKid;
+      params.rsa_bits = value('paramRsaBits');
+    }
+    return params;
+  }
+
+  algorithmSelect.addEventListener('change', updateFields);
+
+  /* ------------------------------------------------------ Expérience */
+  document.getElementById('runBtn').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (!textInput.value.trim()) { toast('Saisissez un message à traiter.', 'error'); return; }
+
+    let params;
+    try { params = collectParams(); } catch (error) { toast(error.message, 'error'); return; }
+
+    setLoading(button, true, 'Expérience en cours...');
+    try {
+      // 1) Chiffrement
+      const encrypted = await apiJson('/api/texte/executer', {
+        algorithme: algorithmSelect.value, mode: 'encrypt', texte: textInput.value, parametres: params,
+      });
+      // 2) Déchiffrement du résultat
+      const decrypted = await apiJson('/api/texte/executer', {
+        algorithme: algorithmSelect.value, mode: 'decrypt', texte: encrypted.resultat.resultat, parametres: params,
+      });
+      renderRoundTrip(textInput.value, encrypted.resultat, decrypted.resultat);
+    } catch (error) {
+      toast(error.message, 'error');
+      showError(document.getElementById('boxCipher'), error.message);
+    } finally {
+      setLoading(button, false);
+    }
+  });
+
+  function renderRoundTrip(plain, enc, dec) {
+    showResult(document.getElementById('boxPlain'), plain);
+    showResult(document.getElementById('boxCipher'), enc.resultat);
+    showResult(document.getElementById('boxDecrypted'), dec.resultat);
+
+    document.getElementById('mEncTime').textContent = `${enc.temps_ms} ms`;
+    document.getElementById('mDecTime').textContent = `${dec.temps_ms} ms`;
+    document.getElementById('mIn').textContent = `${enc.taille_entree} o`;
+    document.getElementById('mOut').textContent = `${enc.taille_sortie} o`;
+
+    const identical = dec.resultat === plain;
+    const reversibleCell = document.getElementById('mReversible');
+    const badge = document.getElementById('verdictBadge');
+
+    if (identical) {
+      reversibleCell.textContent = 'Exacte';
+      badge.className = 'badge badge-green';
+      badge.innerHTML = '<i class="bi bi-patch-check-fill"></i> Réversibilité vérifiée';
+      toast('Déchiffrement identique au message original.', 'success');
+    } else if (enc.algorithme.includes('Hill')) {
+      reversibleCell.textContent = 'Partielle';
+      badge.className = 'badge badge-amber';
+      badge.innerHTML = '<i class="bi bi-info-circle-fill"></i> Hill : lettres uniquement';
+      toast('Hill ne traite que les lettres : les espaces et la ponctuation sont normalisés.', 'info');
+    } else {
+      reversibleCell.textContent = 'Différente';
+      badge.className = 'badge badge-red';
+      badge.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> Résultats différents';
+      toast('Le message déchiffré diffère de l\'original.', 'error');
+    }
+
+    document.getElementById('algoWarningText').textContent = enc.avertissement;
+    renderSteps(enc.etapes);
+  }
+
+  /* --------------------------------------------------- Étapes */
+  function renderSteps(etapes) {
+    const stepsCard = document.getElementById('stepsCard');
+    const stepsContent = document.getElementById('stepsContent');
+    const stepsSub = document.getElementById('stepsSub');
+    stepsContent.innerHTML = '';
+    if (!etapes || (Array.isArray(etapes) && !etapes.length)) { stepsCard.classList.add('hidden'); return; }
+    stepsCard.classList.remove('hidden');
+
+    if (Array.isArray(etapes) && etapes.length && etapes[0].detail) {
+      stepsSub.textContent = 'Paramètres du traitement';
+      const list = document.createElement('div');
+      list.className = 'steps';
+      etapes.forEach((item, index) => {
+        const node = document.createElement('div');
+        node.className = 'step';
+        node.style.animationDelay = `${index * 50}ms`;
+        node.innerHTML = `<div class="step-index">${String(index + 1).padStart(2, '0')}</div>
+          <div class="step-body"><div class="step-text">${escapeHtml(item.detail)}</div></div>`;
+        list.appendChild(node);
+      });
+      stepsContent.appendChild(list);
+      return;
+    }
+
+    if (!Array.isArray(etapes) && etapes.grille) {
+      stepsSub.textContent = 'Réagencement des positions';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'grid-preview mb-2';
+      const table = document.createElement('table');
+      etapes.grille.forEach((row) => {
+        const tr = document.createElement('tr');
+        [...row].forEach((char) => {
+          const td = document.createElement('td');
+          td.textContent = char;
+          if (char === '·') td.classList.add('dot');
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+      wrapper.appendChild(table);
+      stepsContent.appendChild(wrapper);
+      const info = document.createElement('div');
+      info.className = 'alert alert-info mb-2';
+      info.innerHTML = etapes.mot_cle
+        ? `<i class="bi bi-info-circle-fill"></i><div>Ordre de lecture des colonnes : <span class="kbd">${etapes.ordre_colonnes.join(' → ')}</span></div>`
+        : `<i class="bi bi-info-circle-fill"></i><div>Zigzag sur ${etapes.lignes} lignes, lecture ligne par ligne.</div>`;
+      stepsContent.appendChild(info);
+      return;
+    }
+
+    if (Array.isArray(etapes)) {
+      stepsSub.textContent = 'Correspondance caractère par caractère';
+      const hasKey = etapes.some((item) => item.cle !== undefined);
+      const table = document.createElement('div');
+      table.className = 'table-wrap';
+      table.innerHTML = `<table class="data-table"><thead><tr>
+        <th>Position</th><th>Original</th>${hasKey ? '<th>Clé</th>' : ''}
+        <th>Indice</th><th>Résultat</th><th>Indice final</th></tr></thead><tbody>
+        ${etapes.map((item) => `<tr>
+          <td class="mono">${item.position}</td>
+          <td class="mono">${escapeHtml(item.original)}</td>
+          ${hasKey ? `<td class="mono">${escapeHtml(item.cle)}</td>` : ''}
+          <td class="mono">${item.indice_original ?? '—'}</td>
+          <td class="mono">${escapeHtml(item.resultat)}</td>
+          <td class="mono">${item.indice_resultat ?? '—'}</td></tr>`).join('')}
+      </tbody></table>`;
+      stepsContent.appendChild(table);
+    }
+  }
+
+  /* --------------------------------------------------- Clés */
+  document.getElementById('randomKeyBtn').addEventListener('click', async () => {
+    try {
+      let params = {};
+      try { params = collectParams(); } catch (error) { params = {}; }
+      const payload = await apiJson('/api/texte/cle-aleatoire', { algorithme: algorithmSelect.value, parametres: params });
+      const key = payload.cle;
+      if (key.kid) {
+        rsaKid = key.kid;
+        document.getElementById('rsaStatus').textContent = `Paire RSA-${key.rsa_bits} active (${key.kid.slice(0, 8)}…).`;
+        toast(`Paire RSA-${key.rsa_bits} générée.`, 'success');
+      } else {
+        if (key.decalage !== undefined) document.getElementById('paramDecalage').value = key.decalage;
+        if (key.a !== undefined) { document.getElementById('paramA').value = key.a; document.getElementById('paramB').value = key.b; }
+        if (key.cle !== undefined) document.getElementById('paramCle').value = key.cle;
+        if (key.matrice !== undefined) document.getElementById('paramMatrice').value = key.matrice;
+        if (key.lignes !== undefined) document.getElementById('paramLignes').value = key.lignes;
+        if (key.mot_cle !== undefined) document.getElementById('paramMotCle').value = key.mot_cle;
+        toast(key.description || 'Clé générée.', 'success');
+      }
+    } catch (error) { toast(error.message, 'error'); }
+  });
+
+  document.getElementById('generateRsaBtn').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const bits = Number(document.getElementById('paramRsaBits').value);
+    setLoading(button, true, `RSA-${bits}...`);
+    try {
+      const payload = await apiJson('/api/texte/cle-aleatoire', { algorithme: 'rsa', parametres: { rsa_bits: bits } });
+      rsaKid = payload.cle.kid;
+      document.getElementById('rsaStatus').textContent = `Paire RSA-${bits} active (${rsaKid.slice(0, 8)}…).`;
+      toast(`Paire RSA-${bits} générée.`, 'success');
+    } catch (error) { toast(error.message, 'error'); }
+    finally { setLoading(button, false); }
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    textInput.value = '';
+    ['boxPlain', 'boxCipher'].forEach((id) => {
+      const box = document.getElementById(id);
+      box.className = 'result-box';
+      box.textContent = 'En attente d\'exécution.';
+    });
+    const dec = document.getElementById('boxDecrypted');
+    dec.className = 'result-box';
+    dec.textContent = 'En attente d\'exécution.';
+    ['mEncTime', 'mDecTime', 'mIn', 'mOut', 'mReversible'].forEach((id) => { document.getElementById(id).textContent = '—'; });
+    document.getElementById('verdictBadge').classList.add('hidden');
+    document.getElementById('stepsCard').classList.add('hidden');
+    toast('Poste de travail réinitialisé.', 'info');
+  });
+
+  /* ------------------------------------------- Présélection par URL (?algo=) */
+  (function applyPreset() {
+    const requested = new URLSearchParams(window.location.search).get('algo');
+    if (requested && ALGORITHMS.some((a) => a.id === requested)) {
+      algorithmSelect.value = requested;
+    }
+  })();
+
+  updateFields();
+</script>
+{% endblock %}

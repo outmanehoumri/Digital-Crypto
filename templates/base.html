@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Digital Crypto — plateforme interactive d'étude et de démonstration de la cryptographie : chiffrement de texte et d'images.">
+  <title>{% block title %}Digital Crypto{% endblock %} · Digital Crypto</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    /* Applique le thème enregistré avant le rendu pour éviter tout clignotement. */
+    (function () {
+      try {
+        if (localStorage.getItem('cryptolab-theme') === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (error) { /* stockage indisponible : thème par défaut */ }
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <div class="layout">
+    <!-- ============================ Barre latérale ============================ -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DC</div>
+        <div class="brand-text">
+          <span class="brand-name">Digital Crypto</span>
+          <span class="brand-sub">Cryptographie</span>
+        </div>
+      </div>
+
+      <div class="nav-label">Navigation</div>
+      <nav class="nav">
+        <a class="nav-item {% if page == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+          <i class="bi bi-grid-1x2-fill"></i><span>Tableau de bord</span>
+        </a>
+
+        <div class="nav-group">
+          <button class="nav-toggle" type="button" aria-expanded="false">
+            <span>Arithmétique</span>
+          </button>
+          <div class="nav-sub-list">
+            <a class="nav-sub" href="{{ url_for('arithmetic', op='division') }}">Division et PGCD</a>
+            <a class="nav-sub" href="{{ url_for('arithmetic', op='modulaire') }}">Calcul modulaire</a>
+            <a class="nav-sub" href="{{ url_for('arithmetic', op='inverse') }}">Inverse modulaire</a>
+            <a class="nav-sub" href="{{ url_for('arithmetic', op='matrice') }}">Inverse de matrice</a>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button class="nav-toggle" type="button" aria-expanded="false">
+            <span>Classique</span>
+          </button>
+          <div class="nav-sub-list">
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='railfence') }}">Transposition</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='cesar') }}">César</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='affine') }}">Affine</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='vigenere') }}">Vigenère</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='hill') }}">Hill</a>
+            <a class="nav-sub" href="{{ url_for('comparison') }}">Analyse fréquentielle</a>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button class="nav-toggle" type="button" aria-expanded="false">
+            <span>Symétrique</span>
+          </button>
+          <div class="nav-sub-list">
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='des') }}">DES</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='aes') }}">AES</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='feistel') }}">XOR, décalages, rotations</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='feistel') }}">Schéma de Feistel</a>
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='aes') }}">Mode ECB (AES)</a>
+            <a class="nav-sub" href="{{ url_for('laboratory', algo='des') }}">DES pas à pas</a>
+            <a class="nav-sub" href="{{ url_for('laboratory', algo='aes') }}">AES pas à pas</a>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button class="nav-toggle" type="button" aria-expanded="false">
+            <span>Asymétrique</span>
+          </button>
+          <div class="nav-sub-list">
+            <a class="nav-sub" href="{{ url_for('text_encryption', algo='rsa') }}">RSA</a>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button class="nav-toggle" type="button" aria-expanded="false">
+            <span>Images</span>
+          </button>
+          <div class="nav-sub-list">
+            <a class="nav-sub" href="{{ url_for('image_encryption') }}">Chiffrement chaotique</a>
+            <a class="nav-sub" href="{{ url_for('image_encryption', section='chaos') }}">Cartes chaotiques</a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="status-chip"><span class="status-dot"></span>Serveur Flask actif</span>
+        <span>Traitement local — aucune donnée transmise à l'extérieur.</span>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ================================= Principal ============================ -->
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu">
+          <i class="bi bi-list"></i>
+        </button>
+        <div class="page-head">
+          <h1 class="page-title">
+            <i class="bi {% block page_icon %}bi-grid-1x2-fill{% endblock %}"></i>
+            {% block page_title %}Tableau de bord{% endblock %}
+          </h1>
+          <p class="page-sub">{% block page_sub %}Vue d'ensemble de la plateforme{% endblock %}</p>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-actions">
+            {% block topbar_actions %}{% endblock %}
+          </div>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Basculer entre le thème clair et sombre">
+            <span class="switch" aria-hidden="true"></span>
+            <span id="themeToggleLabel">Thème sombre</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <span>Digital Crypto — plateforme pédagogique de cryptographie appliquée (texte et images).</span>
+        <span>Python · Flask · NumPy · Pillow · OpenCV · PyCryptodome</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

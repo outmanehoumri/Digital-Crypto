@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Arithmétique{% endblock %}
+{% block page_icon %}bi-calculator-fill{% endblock %}
+{% block page_title %}Arithmétique{% endblock %}
+{% block page_sub %}Division euclidienne, PGCD, calcul modulaire, inverse modulaire et inverse de matrice{% endblock %}
+
+{% block topbar_actions %}
+<span class="badge badge-blue">Calcul exact (entiers)</span>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-main">
+
+  <!-- ============================== Saisie ============================== -->
+  <section class="card glow-blue">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Opération</h2>
+        <p class="card-sub">Choisissez une opération, saisissez les valeurs puis lancez le calcul</p>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-target="#panelDivision" type="button">Division</button>
+      <button class="tab" data-target="#panelPgcd" type="button">PGCD</button>
+      <button class="tab" data-target="#panelModulaire" type="button">Calcul modulaire</button>
+      <button class="tab" data-target="#panelInverse" type="button">Inverse modulaire</button>
+      <button class="tab" data-target="#panelMatrice" type="button">Inverse de matrice</button>
+    </div>
+
+    <div class="tab-panels">
+
+      <!-- Division euclidienne -->
+      <div class="tab-panel active" id="panelDivision">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="divA">Dividende a</label>
+            <input class="form-control" type="number" id="divA" value="47" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="divB">Diviseur b</label>
+            <input class="form-control" type="number" id="divB" value="5" autocomplete="off">
+          </div>
+        </div>
+        <p class="card-sub">Division euclidienne : a = b × q + r avec 0 ≤ r &lt; |b|.</p>
+        <button class="btn btn-primary mt-2" id="btnDivision" type="button">Calculer</button>
+      </div>
+
+      <!-- PGCD -->
+      <div class="tab-panel" id="panelPgcd">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="pgcdA">Premier nombre a</label>
+            <input class="form-control" type="number" id="pgcdA" value="1071" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pgcdB">Second nombre b</label>
+            <input class="form-control" type="number" id="pgcdB" value="462" autocomplete="off">
+          </div>
+        </div>
+        <p class="card-sub">PGCD par l'algorithme d'Euclide, avec identité de Bézout.</p>
+        <button class="btn btn-primary mt-2" id="btnPgcd" type="button">Calculer</button>
+      </div>
+
+      <!-- Calcul modulaire -->
+      <div class="tab-panel" id="panelModulaire">
+        <div class="form-group">
+          <label class="form-label" for="modOperation">Opération</label>
+          <select class="form-select" id="modOperation">
+            <option value="addition">Addition (a + b) mod n</option>
+            <option value="soustraction">Soustraction (a − b) mod n</option>
+            <option value="multiplication">Multiplication (a × b) mod n</option>
+            <option value="puissance">Puissance a^b mod n</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modA">a</label>
+            <input class="form-control" type="number" id="modA" value="17" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modB">b</label>
+            <input class="form-control" type="number" id="modB" value="25" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modN">Module n</label>
+            <input class="form-control" type="number" id="modN" value="26" min="2" autocomplete="off">
+          </div>
+        </div>
+        <p class="card-sub">Calculs modulo n (n ≥ 2). La puissance utilise l'exponentiation modulaire rapide.</p>
+        <button class="btn btn-primary mt-2" id="btnModulaire" type="button">Calculer</button>
+      </div>
+
+      <!-- Inverse modulaire -->
+      <div class="tab-panel" id="panelInverse">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="invA">a</label>
+            <input class="form-control" type="number" id="invA" value="17" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="invN">Module n</label>
+            <input class="form-control" type="number" id="invN" value="3120" min="2" autocomplete="off">
+          </div>
+        </div>
+        <p class="card-sub">L'inverse de a modulo n existe si et seulement si pgcd(a, n) = 1.</p>
+        <button class="btn btn-primary mt-2" id="btnInverse" type="button">Calculer</button>
+      </div>
+
+      <!-- Inverse de matrice -->
+      <div class="tab-panel" id="panelMatrice">
+        <div class="form-group">
+          <label class="form-label" for="matInput">Matrice (une ligne par ligne, coefficients séparés par des espaces)</label>
+          <textarea class="form-control mono" id="matInput" rows="3" spellcheck="false">3 3
+2 5</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="matN">Module n</label>
+          <input class="form-control" type="number" id="matN" value="26" min="2" autocomplete="off">
+        </div>
+        <p class="card-sub">Matrice carrée ; l'inverse modulo n existe si det est inversible modulo n (utile pour le chiffrement de Hill).</p>
+        <button class="btn btn-primary mt-2" id="btnMatrice" type="button">Calculer</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================== Résultat ============================== -->
+  <div>
+    <section class="card mb-2">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Résultat</h2>
+          <p class="card-sub">Résultat du dernier calcul</p>
+        </div>
+      </div>
+      <div class="result-box empty" id="resultBox">Lancez un calcul pour afficher le résultat.</div>
+      <div id="matrixResult" class="matrix-display mt-2"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Étapes du calcul</h2>
+          <p class="card-sub">Détail des calculs effectués</p>
+        </div>
+      </div>
+      <div class="steps" id="stepsBox">
+        <p class="card-sub">Les étapes apparaîtront ici.</p>
+      </div>
+    </section>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  /* ---------------------------------------------------- Rendu des résultats */
+  const resultBox = document.getElementById('resultBox');
+  const matrixResult = document.getElementById('matrixResult');
+  const stepsBox = document.getElementById('stepsBox');
+
+  function setResult(text, isError = false) {
+    resultBox.classList.remove('empty');
+    resultBox.classList.toggle('error', isError);
+    resultBox.textContent = text;
+  }
+
+  function renderSteps(steps) {
+    stepsBox.innerHTML = '';
+    if (!steps || !steps.length) {
+      stepsBox.innerHTML = '<p class="card-sub">Aucune étape à afficher.</p>';
+      return;
+    }
+    steps.forEach((text, index) => {
+      const item = document.createElement('div');
+      item.className = 'step';
+      item.innerHTML = `<div class="step-index">${index + 1}</div>
+        <div class="step-body"><div class="step-text">${escapeHtml(text)}</div></div>`;
+      stepsBox.appendChild(item);
+    });
+  }
+
+  function renderMatrix(label, matrix) {
+    const rows = matrix
+      .map((row) => '<tr>' + row.map((value) => `<td>${value}</td>`).join('') + '</tr>')
+      .join('');
+    return `<div class="matrix-block"><span class="matrix-label">${escapeHtml(label)}</span>
+      <table class="matrix-table">${rows}</table></div>`;
+  }
+
+  async function run(button, payload) {
+    setLoading(button, true, 'Calcul en cours...');
+    matrixResult.innerHTML = '';
+    try {
+      const data = await apiJson('/api/arithmetique/executer', payload);
+      return data.resultat;
+    } finally {
+      setLoading(button, false);
+    }
+  }
+
+  /* ------------------------------------------------------------- Division */
+  document.getElementById('btnDivision').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      const r = await run(button, {
+        operation: 'division',
+        a: document.getElementById('divA').value,
+        b: document.getElementById('divB').value,
+      });
+      setResult(`${r.a} = ${r.b} × ${r.quotient} + ${r.reste}   →   quotient = ${r.quotient}, reste = ${r.reste}`);
+      renderSteps(r.etapes);
+    } catch (error) { setResult(error.message, true); renderSteps([]); }
+  });
+
+  /* ------------------------------------------------------------------ PGCD */
+  document.getElementById('btnPgcd').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      const r = await run(button, {
+        operation: 'pgcd',
+        a: document.getElementById('pgcdA').value,
+        b: document.getElementById('pgcdB').value,
+      });
+      setResult(`PGCD(${r.a}, ${r.b}) = ${r.pgcd}   —   Bézout : ${r.bezout.egalite}`);
+      renderSteps([...r.etapes, r.bezout.egalite]);
+    } catch (error) { setResult(error.message, true); renderSteps([]); }
+  });
+
+  /* ------------------------------------------------------ Calcul modulaire */
+  document.getElementById('btnModulaire').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      const r = await run(button, {
+        operation: 'modulaire',
+        type_operation: document.getElementById('modOperation').value,
+        a: document.getElementById('modA').value,
+        b: document.getElementById('modB').value,
+        n: document.getElementById('modN').value,
+      });
+      setResult(`${r.expression} = ${r.resultat}`);
+      renderSteps(r.etapes);
+    } catch (error) { setResult(error.message, true); renderSteps([]); }
+  });
+
+  /* ---------------------------------------------------- Inverse modulaire */
+  document.getElementById('btnInverse').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      const r = await run(button, {
+        operation: 'inverse',
+        a: document.getElementById('invA').value,
+        n: document.getElementById('invN').value,
+      });
+      if (r.existe) {
+        setResult(`Inverse de ${r.a} modulo ${r.n} = ${r.inverse}   —   ${r.verification}`);
+        renderSteps([
+          `pgcd(${r.a % r.n}, ${r.n}) = 1 : l'inverse existe.`,
+          `Inverse modulaire : ${r.inverse}.`,
+          r.verification,
+        ]);
+      } else {
+        setResult(r.message, true);
+        renderSteps([`pgcd(${r.a % r.n}, ${r.n}) = ${r.pgcd} ≠ 1 : aucun inverse modulaire.`]);
+      }
+    } catch (error) { setResult(error.message, true); renderSteps([]); }
+  });
+
+  /* ------------------------------------------------------ Inverse de matrice */
+  document.getElementById('btnMatrice').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      const r = await run(button, {
+        operation: 'matrice',
+        matrice: document.getElementById('matInput').value,
+        n: document.getElementById('matN').value,
+      });
+      if (r.existe) {
+        setResult(`Matrice ${r.taille}×${r.taille} inversible modulo ${r.module} (det mod n = ${r.determinant}).`);
+        matrixResult.innerHTML = renderMatrix('Matrice inverse', r.matrice_inverse);
+        renderSteps([
+          `Déterminant (mod ${r.module}) = ${r.determinant}.`,
+          `Inverse du déterminant = ${r.determinant_inverse}.`,
+          r.verification,
+        ]);
+      } else {
+        setResult(r.message, true);
+        renderSteps([`Déterminant (mod ${r.module}) = ${r.determinant}, pgcd = ${r.pgcd} ≠ 1.`]);
+      }
+    } catch (error) { setResult(error.message, true); renderSteps([]); }
+  });
+  /* ------------------------------------------- Présélection par URL (?op=) */
+  (function applyPreset() {
+    const map = {
+      division: '#panelDivision',
+      pgcd: '#panelPgcd',
+      modulaire: '#panelModulaire',
+      inverse: '#panelInverse',
+      matrice: '#panelMatrice',
+    };
+    const target = map[new URLSearchParams(window.location.search).get('op')];
+    if (!target) return;
+    document.querySelectorAll('.tabs .tab').forEach((tab) => {
+      tab.classList.toggle('active', tab.dataset.target === target);
+    });
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', `#${panel.id}` === target);
+    });
+  })();
+</script>
+{% endblock %}

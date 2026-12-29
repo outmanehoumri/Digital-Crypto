@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Erreur {{ code }}{% endblock %}
+{% block page_icon %}bi-exclamation-octagon-fill{% endblock %}
+{% block page_title %}Une erreur est survenue{% endblock %}
+{% block page_sub %}Code {{ code }}{% endblock %}
+
+{% block content %}
+<section class="card glow-purple text-center" style="max-width:620px;margin:40px auto;padding:44px 32px">
+  <div class="stat-icon" style="margin:0 auto 18px;width:66px;height:66px;font-size:30px">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+  </div>
+  <div class="stat-value" style="font-size:52px">{{ code }}</div>
+  <p style="font-size:15px;color:var(--text-soft);margin-top:8px">{{ message }}</p>
+  <div class="btn-group" style="justify-content:center;margin-top:18px">
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}"><i class="bi bi-house-door-fill"></i> Retour au tableau de bord</a>
+    <a class="btn btn-ghost" href="{{ url_for('text_encryption') }}"><i class="bi bi-file-earmark-lock2-fill"></i> Chiffrement de texte</a>
+  </div>
+</section>
+{% endblock %}

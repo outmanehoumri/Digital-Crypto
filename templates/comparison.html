@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+{% block title %}Comparaison{% endblock %}
+{% block page_icon %}bi-bar-chart-line-fill{% endblock %}
+{% block page_title %}Comparaison des algorithmes{% endblock %}
+{% block page_sub %}Mesures réelles obtenues par exécution Python : temps, tailles, entropie, corrélation, NPCR et UACI{% endblock %}
+
+{% block topbar_actions %}
+<span class="badge badge-cyan"><i class="bi bi-activity"></i> Données mesurées localement</span>
+{% endblock %}
+
+{% block content %}
+<!-- ========================== Benchmark des algorithmes de texte ========================== -->
+<section class="card mb-2 glow-blue">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title"><i class="bi bi-speedometer2"></i> Benchmark des algorithmes de texte</h2>
+      <p class="card-sub">Chaque algorithme est exécuté <span id="runsLabel">5</span> fois sur un échantillon commun ; les graphiques affichent la médiane réelle.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" id="runBenchmarkBtn"><i class="bi bi-arrow-repeat"></i> Relancer le benchmark</button>
+  </div>
+
+  <div class="alert alert-info mb-2">
+    <i class="bi bi-info-circle-fill"></i>
+    <div>Ces valeurs proviennent d'exécutions réelles sur votre machine. Les durées varient selon le processeur, la charge système et la taille du message ; elles ne sont jamais simulées.</div>
+  </div>
+
+  <div class="grid grid-2 mb-2">
+    <div>
+      <p class="form-label mb-1"><i class="bi bi-stopwatch-fill"></i> Temps de chiffrement et de déchiffrement (ms)</p>
+      <div class="chart-box tall"><canvas id="chartTemps"></canvas></div>
+    </div>
+    <div>
+      <p class="form-label mb-1"><i class="bi bi-hdd-fill"></i> Taille de la sortie (octets)</p>
+      <div class="chart-box tall"><canvas id="chartTaille"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table" id="benchTable">
+      <thead>
+        <tr>
+          <th>Algorithme</th><th>Catégorie</th><th>Clé (bits)</th><th>Espace de clés</th>
+          <th>Temps chiffrement (ms)</th><th>Temps déchiffrement (ms)</th>
+          <th>Taille sortie (o)</th><th>Réversible</th>
+        </tr>
+      </thead>
+      <tbody><tr><td colspan="8">Chargement du benchmark…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ========================== Analyse différentielle d'image ========================== -->
+<section class="card mb-2 glow-purple">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title"><i class="bi bi-image-fill"></i> Analyse du chiffrement d'image</h2>
+      <p class="card-sub">Histogrammes RGB, corrélation des pixels, entropie, NPCR, UACI et sensibilité à la clé</p>
+    </div>
+    <button type="button" class="btn btn-accent btn-sm" id="runImageBtn"><i class="bi bi-arrow-repeat"></i> Analyser</button>
+  </div>
+
+  <div class="grid grid-main">
+    <label class="dropzone" id="analysisDropzone">
+      <input type="file" id="analysisFile" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+      <i class="bi bi-image-fill"></i>
+      <strong>Déposez une image à analyser (facultatif)</strong>
+      <span id="analysisFileInfo">Sans fichier, une image de démonstration déterministe est analysée.</span>
+    </label>
+    <div class="form-group mb-0">
+      <label class="form-label" for="analysisKey"><i class="bi bi-key-fill"></i> Clé d'analyse</label>
+      <input class="form-control" type="text" id="analysisKey" value="DigitalCrypto-2026!" autocomplete="off">
+      <p class="form-hint">La sensibilité à la clé compare cette clé à une variante (ajout d'un caractère).</p>
+    </div>
+  </div>
+
+  <div class="progress-bar hidden mt-2" id="analysisProgress"><span></span></div>
+  <div id="analysisError" class="alert alert-danger mt-2 hidden"><i class="bi bi-exclamation-triangle-fill"></i><div id="analysisErrorText"></div></div>
+</section>
+
+<div id="analysisResults" class="hidden">
+  <!-- Aperçu des images -->
+  <section class="card mb-2">
+    <div class="card-head">
+      <h2 class="card-title"><i class="bi bi-images"></i> Aperçu des images</h2>
+      <span class="badge badge-blue" id="analysisDims">—</span>
+    </div>
+    <div class="grid grid-3">
+      <div>
+        <div class="image-frame"><img id="imgOriginal" alt="Image originale"></div>
+        <div class="image-caption"><span>Image originale</span></div>
+      </div>
+      <div>
+        <div class="image-frame"><img id="imgChaos" alt="Image chiffrée (chaos)"></div>
+        <div class="image-caption"><span>Chiffrée — chaos logistique</span></div>
+      </div>
+      <div>
+        <div class="image-frame"><img id="imgAes" alt="Image chiffrée (AES)"></div>
+        <div class="image-caption"><span>Chiffrée — AES-256-CBC (référence)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Histogrammes (figure Matplotlib) + ligne interactive -->
+  <section class="grid grid-main mb-2">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title"><i class="bi bi-bar-chart-fill"></i> Histogrammes RGB (original vs chiffré)</h2>
+      </div>
+      <div class="image-frame" style="padding:6px">
+        <img id="histFigure" alt="Histogrammes RGB" style="width:100%">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title"><i class="bi bi-graph-up"></i> Canal rouge — distribution des niveaux</h2>
+      </div>
+      <div class="chart-box tall"><canvas id="chartHistogram"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Corrélation + entropie -->
+  <section class="grid grid-2 mb-2">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title"><i class="bi bi-link-45deg"></i> Corrélation des pixels adjacents</h2>
+      </div>
+      <div class="chart-box"><canvas id="chartCorrelation"></canvas></div>
+      <p class="form-hint mt-1">Une valeur proche de 1 traduit une forte corrélation (image naturelle) ; proche de 0, l'image est correctement décorrélée.</p>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title"><i class="bi bi-shuffle"></i> Entropie de Shannon (bits/octet)</h2>
+      </div>
+      <div class="chart-box"><canvas id="chartEntropy"></canvas></div>
+      <p class="form-hint mt-1">La valeur idéale pour une image chiffrée est proche de 8,0 bits par octet.</p>
+    </div>
+  </section>
+
+  <!-- NPCR / UACI et temps -->
+  <section class="grid grid-main mb-2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title"><i class="bi bi-bullseye"></i> NPCR et UACI</h2>
+          <p class="card-sub">Sensibilité à la clé et à un pixel unique</p>
+        </div>
+      </div>
+      <div class="metrics mb-2">
+        <div class="metric"><div class="metric-label">NPCR (clé)</div><div class="metric-value green" id="npcrKey">—</div></div>
+        <div class="metric"><div class="metric-label">UACI (clé)</div><div class="metric-value green" id="uaciKey">—</div></div>
+        <div class="metric"><div class="metric-label">NPCR (pixel)</div><div class="metric-value purple" id="npcrPixel">—</div></div>
+        <div class="metric"><div class="metric-label">UACI (pixel)</div><div class="metric-value purple" id="uaciPixel">—</div></div>
+      </div>
+      <div class="chart-box"><canvas id="chartNpcr"></canvas></div>
+      <p class="form-hint mt-1">Valeurs théoriques attendues : NPCR ≈ 99,6094 % et UACI ≈ 33,4635 %.</p>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title"><i class="bi bi-stopwatch-fill"></i> Temps de traitement</h2>
+      </div>
+      <div class="metrics mb-2">
+        <div class="metric"><div class="metric-label">Chaos logistique</div><div class="metric-value" id="timeChaos">—</div></div>
+        <div class="metric"><div class="metric-label">AES-256-CBC</div><div class="metric-value purple" id="timeAes">—</div></div>
+        <div class="metric"><div class="metric-label">Pixels traités</div><div class="metric-value amber" id="analysisPixels">—</div></div>
+      </div>
+      <div class="divider"></div>
+      <p class="form-label mb-1"><i class="bi bi-key-fill"></i> Espace de clés</p>
+      <p class="card-sub mb-0" id="analysisKeyspace">—</p>
+    </div>
+  </section>
+
+  <!-- Tableau de comparaison -->
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title"><i class="bi bi-table"></i> Synthèse : Digital Crypto vs AES-256-CBC</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="comparisonTable">
+        <thead>
+          <tr><th>Méthode</th><th>Entropie (bits/octet)</th><th>Corrélation (horizontale)</th><th>Temps (ms)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const charts = {};
+let selectedAnalysisFile = null;
+
+/* ------------------------------------------------ Benchmark texte */
+async function loadBenchmark() {
+  const button = document.getElementById('runBenchmarkBtn');
+  setLoading(button, true, 'Calcul en cours...');
+  try {
+    const payload = await apiFetch('/api/analyse/texte');
+    renderBenchmark(payload.analyse);
+    toast('Benchmark recalculé sur cette machine.', 'success');
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    setLoading(button, false);
+  }
+}
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+function renderBenchmark(data) {
+  document.getElementById('runsLabel').textContent = data.runs;
+  const results = data.resultats;
+
+  // Graphique des temps
+  destroyChart('temps');
+  charts.temps = new Chart(document.getElementById('chartTemps'), {
+    type: 'bar',
+    data: {
+      labels: results.map((r) => r.algorithme),
+      datasets: [
+        { label: 'Chiffrement', data: results.map((r) => r.temps_chiffrement_ms), backgroundColor: 'rgba(34,197,94,0.8)', borderRadius: 5 },
+        { label: 'Déchiffrement', data: results.map((r) => r.temps_dechiffrement_ms), backgroundColor: 'rgba(132,204,22,0.8)', borderRadius: 5 },
+      ],
+    },
+    options: { plugins: { legend: { position: 'bottom' } }, scales: gridScales({ y: { beginAtZero: true, type: 'logarithmic', grid: { color: 'rgba(60,180,130,0.09)' } } }) },
+  });
+
+  // Graphique des tailles
+  destroyChart('taille');
+  charts.taille = new Chart(document.getElementById('chartTaille'), {
+    type: 'bar',
+    data: {
+      labels: results.map((r) => r.algorithme),
+      datasets: [{ label: 'Taille de sortie (o)', data: results.map((r) => r.taille_sortie), backgroundColor: 'rgba(45,212,191,0.75)', borderRadius: 5 }],
+    },
+    options: { plugins: { legend: { display: false } }, scales: gridScales() },
+  });
+
+  // Tableau
+  document.getElementById('benchTable').querySelector('tbody').innerHTML = results.map((r) => `
+    <tr>
+      <td>${escapeHtml(r.algorithme)}</td>
+      <td><span class="badge ${r.categorie === 'Classique' ? 'badge-blue' : 'badge-purple'}">${r.categorie}</span></td>
+      <td class="mono">${r.cle_bits ?? 'variable'}</td>
+      <td>${escapeHtml(r.espace_cles)}</td>
+      <td class="mono">${formatNumber(r.temps_chiffrement_ms, 4)}</td>
+      <td class="mono">${formatNumber(r.temps_dechiffrement_ms, 4)}</td>
+      <td class="mono">${formatNumber(r.taille_sortie, 0)}</td>
+      <td>${r.reversible ? '<span class="badge badge-green">Oui</span>' : '<span class="badge badge-amber">Partielle</span>'}</td>
+    </tr>`).join('');
+}
+
+/* ------------------------------------------------ Analyse d'image */
+const dropzone = document.getElementById('analysisDropzone');
+dropzone.addEventListener('click', () => document.getElementById('analysisFile').click());
+dropzone.addEventListener('dragover', (event) => { event.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (event) => {
+  event.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (event.dataTransfer.files.length) setAnalysisFile(event.dataTransfer.files[0]);
+});
+document.getElementById('analysisFile').addEventListener('change', (event) => {
+  if (event.target.files.length) setAnalysisFile(event.target.files[0]);
+});
+
+function setAnalysisFile(file) {
+  const extension = file.name.split('.').pop().toLowerCase();
+  if (!['png', 'jpg', 'jpeg'].includes(extension)) { toast('Format non autorisé.', 'error'); return; }
+  selectedAnalysisFile = file;
+  document.getElementById('analysisFileInfo').textContent = `${file.name} — ${(file.size / 1024).toFixed(1)} Ko (cliquez sur « Analyser »)`;
+}
+
+async function runImageAnalysis() {
+  const button = document.getElementById('runImageBtn');
+  const progress = document.getElementById('analysisProgress');
+  const errorBox = document.getElementById('analysisError');
+  errorBox.classList.add('hidden');
+  setLoading(button, true, 'Analyse...');
+  progress.classList.remove('hidden');
+
+  const formData = new FormData();
+  if (selectedAnalysisFile) formData.append('image', selectedAnalysisFile);
+  formData.append('cle', document.getElementById('analysisKey').value.trim() || 'DigitalCrypto-2026!');
+
+  try {
+    const payload = await apiForm('/api/analyse/image', formData);
+    renderImageAnalysis(payload.analyse);
+    toast('Analyse d\'image terminée.', 'success');
+  } catch (error) {
+    errorBox.classList.remove('hidden');
+    document.getElementById('analysisErrorText').textContent = error.message;
+    toast(error.message, 'error');
+  } finally {
+    setLoading(button, false);
+    progress.classList.add('hidden');
+  }
+}
+
+function renderImageAnalysis(data) {
+  document.getElementById('analysisResults').classList.remove('hidden');
+  document.getElementById('analysisDims').textContent = `${data.dimensions} · ${formatNumber(data.pixels, 0)} pixels`;
+
+  // Images
+  document.getElementById('imgOriginal').src = data.images.originale;
+  document.getElementById('imgChaos').src = data.images.chiffree;
+  document.getElementById('imgAes').src = data.images.aes;
+  document.getElementById('histFigure').src = data.images.figure_histogrammes;
+
+  // Histogramme interactif (canal rouge)
+  const levels = Array.from({ length: 256 }, (_, i) => i);
+  destroyChart('histogram');
+  charts.histogram = new Chart(document.getElementById('chartHistogram'), {
+    type: 'line',
+    data: {
+      labels: levels,
+      datasets: [
+        { label: 'Originale', data: data.histogrammes.originale.r, borderColor: 'rgba(34,197,94,0.9)', backgroundColor: 'rgba(34,197,94,0.15)', fill: true, pointRadius: 0, borderWidth: 1.4 },
+        { label: 'Chiffrée', data: data.histogrammes.chiffree.r, borderColor: 'rgba(45,212,191,0.9)', backgroundColor: 'rgba(45,212,191,0.12)', fill: true, pointRadius: 0, borderWidth: 1.4 },
+      ],
+    },
+    options: { plugins: { legend: { position: 'bottom' } }, scales: gridScales({ x: { grid: { display: false }, ticks: { maxTicksLimit: 12, maxRotation: 0 } } }) },
+  });
+
+  // Corrélation
+  const directions = ['horizontale', 'verticale', 'diagonale'];
+  destroyChart('correlation');
+  charts.correlation = new Chart(document.getElementById('chartCorrelation'), {
+    type: 'bar',
+    data: {
+      labels: directions.map((d) => d.charAt(0).toUpperCase() + d.slice(1)),
+      datasets: [
+        { label: 'Originale', data: directions.map((d) => data.correlation.originale[d]), backgroundColor: 'rgba(34,197,94,0.8)', borderRadius: 5 },
+        { label: 'Chiffrée', data: directions.map((d) => data.correlation.chiffree[d]), backgroundColor: 'rgba(45,212,191,0.8)', borderRadius: 5 },
+      ],
+    },
+    options: { plugins: { legend: { position: 'bottom' } }, scales: gridScales({ y: { min: -0.2, max: 1.05, grid: { color: 'rgba(60,180,130,0.09)' } } }) },
+  });
+
+  // Entropie
+  destroyChart('entropy');
+  charts.entropy = new Chart(document.getElementById('chartEntropy'), {
+    type: 'bar',
+    data: {
+      labels: ['Originale', 'Chiffrée (chaos)', 'Chiffrée (AES)'],
+      datasets: [{
+        label: 'Entropie (bits/octet)',
+        data: [data.entropie.originale, data.entropie.chiffree_chaos, data.entropie.chiffree_aes],
+        backgroundColor: ['rgba(251,191,36,0.8)', 'rgba(132,204,22,0.8)', 'rgba(52,211,153,0.8)'],
+        borderRadius: 5,
+      }],
+    },
+    options: { plugins: { legend: { display: false } }, scales: gridScales({ y: { min: 0, max: 8 } }) },
+  });
+
+  // NPCR / UACI
+  const nk = data.npcr_uaci.sensibilite_cle;
+  const np = data.npcr_uaci.sensibilite_pixel;
+  const th = data.npcr_uaci.theorique;
+  document.getElementById('npcrKey').textContent = `${nk.npcr} %`;
+  document.getElementById('uaciKey').textContent = `${nk.uaci} %`;
+  document.getElementById('npcrPixel').textContent = `${np.npcr} %`;
+  document.getElementById('uaciPixel').textContent = `${np.uaci} %`;
+
+  destroyChart('npcr');
+  charts.npcr = new Chart(document.getElementById('chartNpcr'), {
+    type: 'bar',
+    data: {
+      labels: ['NPCR (clé)', 'UACI (clé)', 'NPCR (pixel)', 'UACI (pixel)'],
+      datasets: [
+        { label: 'Mesuré', data: [nk.npcr, nk.uaci, np.npcr, np.uaci], backgroundColor: 'rgba(34,197,94,0.8)', borderRadius: 5 },
+        { label: 'Théorique', data: [th.npcr, th.uaci, th.npcr, th.uaci], backgroundColor: 'rgba(132,204,22,0.55)', borderRadius: 5 },
+      ],
+    },
+    options: { plugins: { legend: { position: 'bottom' } }, scales: gridScales({ y: { max: 110 } }) },
+  });
+
+  // Temps et méta
+  document.getElementById('timeChaos').textContent = `${data.temps_ms.chaos_logistique} ms`;
+  document.getElementById('timeAes').textContent = `${data.temps_ms.aes_256_cbc} ms`;
+  document.getElementById('analysisPixels').textContent = formatNumber(data.pixels, 0);
+  document.getElementById('analysisKeyspace').textContent = data.espace_cles;
+
+  // Tableau comparatif
+  document.getElementById('comparisonTable').querySelector('tbody').innerHTML = data.comparaison.map((row) => `
+    <tr>
+      <td>${escapeHtml(row.methode)}</td>
+      <td class="mono">${row.entropie}</td>
+      <td class="mono">${row.correlation}</td>
+      <td class="mono">${row.temps_ms} ms</td>
+    </tr>`).join('');
+
+  document.getElementById('analysisResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ------------------------------------------------ Initialisation */
+document.getElementById('runBenchmarkBtn').addEventListener('click', loadBenchmark);
+document.getElementById('runImageBtn').addEventListener('click', runImageAnalysis);
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadBenchmark();
+});
+</script>
+{% endblock %}

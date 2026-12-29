@@ -1,0 +1,500 @@
+{% extends "base.html" %}
+
+{% block title %}Chiffrement d'image{% endblock %}
+{% block page_icon %}bi-image-fill{% endblock %}
+{% block page_title %}Chiffrement d'image{% endblock %}
+{% block page_sub %}Carte logistique chaotique, XOR, P-Box, S-Box et diffusion CBC sur les pixels{% endblock %}
+
+{% block topbar_actions %}
+<span class="badge badge-purple"><i class="bi bi-layers-fill"></i> Chaîne chaotique + diffusion</span>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-main mb-2">
+
+  <!-- ============================ Source et configuration ============================ -->
+  <section class="card glow-blue">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title"><i class="bi bi-cloud-arrow-up-fill"></i> Image source</h2>
+        <p class="card-sub">Formats acceptés : PNG, JPG, JPEG — 16 Mo maximum</p>
+      </div>
+      <div class="segmented" id="modeGroup">
+        <button type="button" class="active" data-value="encrypt"><i class="bi bi-lock-fill"></i> Chiffrer</button>
+        <button type="button" data-value="decrypt"><i class="bi bi-unlock-fill"></i> Déchiffrer</button>
+      </div>
+    </div>
+
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+      <i class="bi bi-image-fill"></i>
+      <strong>Déposez une image ici ou cliquez pour parcourir</strong>
+      <span>Le traitement est entièrement local : aucune image n'est transmise à l'extérieur.</span>
+    </label>
+
+    <div class="flex-between mt-2" id="fileInfoRow">
+      <p class="form-hint mb-0" id="fileInfo">Aucune image sélectionnée.</p>
+      <button type="button" class="copy-btn hidden" id="clearFileBtn"><i class="bi bi-x-lg"></i> Retirer</button>
+    </div>
+
+    <div class="form-group mt-2">
+      <label class="form-label" for="imageKey"><i class="bi bi-key-fill"></i> Clé de chiffrement <span class="req">*</span></label>
+      <div class="input-group">
+        <input class="form-control" type="text" id="imageKey" value="DigitalCrypto-Cle-2026" autocomplete="off" placeholder="Au moins 4 caractères...">
+        <button type="button" class="btn btn-ghost" id="randomKeyBtn"><i class="bi bi-dice-5-fill"></i> Clé aléatoire</button>
+      </div>
+      <p class="form-hint">La clé dérive les paramètres (x₀, r) de la carte logistique et l'IV de la diffusion CBC via SHA-256. Un seul caractère différent produit une image totalement différente.</p>
+    </div>
+
+    <div class="btn-group">
+      <button type="button" class="btn btn-primary" id="runBtn"><i class="bi bi-lightning-charge-fill"></i> <span id="runBtnLabel">Chiffrer l'image</span></button>
+      <button type="button" class="btn btn-danger" id="resetBtn"><i class="bi bi-eraser-fill"></i> Réinitialiser</button>
+    </div>
+
+    <div class="progress-bar hidden mt-2" id="progressBar"><span></span></div>
+  </section>
+
+  <!-- ================================ Résultat ================================ -->
+  <section class="card glow-purple">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title"><i class="bi bi-clipboard-check"></i> Mesures</h2>
+        <p class="card-sub" id="measuresSub">Aucune opération exécutée</p>
+      </div>
+      <span class="badge badge-blue hidden" id="reversibleBadge"><i class="bi bi-patch-check-fill"></i> Reconstruction exacte</span>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Temps de chiffrement</div><div class="metric-value" id="mEncTime">—</div></div>
+      <div class="metric"><div class="metric-label">Temps de déchiffrement</div><div class="metric-value purple" id="mDecTime">—</div></div>
+      <div class="metric"><div class="metric-label">Dimensions</div><div class="metric-value" id="mDims">—</div></div>
+      <div class="metric"><div class="metric-label">Pixels</div><div class="metric-value amber" id="mPixels">—</div></div>
+      <div class="metric"><div class="metric-label">Octets traités</div><div class="metric-value" id="mBytes">—</div></div>
+      <div class="metric"><div class="metric-label">Entropie originale</div><div class="metric-value green" id="mEntropyOrig">—</div></div>
+      <div class="metric"><div class="metric-label">Entropie chiffrée</div><div class="metric-value green" id="mEntropyCipher">—</div></div>
+      <div class="metric"><div class="metric-label">Erreur MSE</div><div class="metric-value" id="mMse">—</div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <p class="form-label mb-1"><i class="bi bi-signpost-split-fill"></i> Étapes exécutées</p>
+    <div id="messagesList"><p class="form-hint mb-0">Le journal du traitement apparaîtra ici.</p></div>
+  </section>
+</div>
+
+<!-- ============================ Visualisation ============================ -->
+<section class="card mb-2">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title"><i class="bi bi-images"></i> Images — originale, chiffrée, déchiffrée</h2>
+      <p class="card-sub">Le déchiffrement avec la bonne clé restitue l'image à l'identique</p>
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    <div>
+      <div class="image-frame" id="frameOriginal">
+        <div class="placeholder"><i class="bi bi-image"></i>Image originale</div>
+      </div>
+      <div class="image-caption">
+        <span>Image originale</span>
+        <span class="badge badge-blue" id="capOriginal">—</span>
+      </div>
+    </div>
+    <div>
+      <div class="image-frame" id="frameEncrypted">
+        <div class="placeholder"><i class="bi bi-shuffle"></i>Image chiffrée</div>
+      </div>
+      <div class="image-caption">
+        <span>Image chiffrée</span>
+        <a class="btn btn-ghost btn-sm hidden" id="dlEncrypted" href="#" download><i class="bi bi-download"></i> Télécharger</a>
+      </div>
+    </div>
+    <div>
+      <div class="image-frame" id="frameDecrypted">
+        <div class="placeholder"><i class="bi bi-unlock"></i>Image déchiffrée</div>
+      </div>
+      <div class="image-caption">
+        <span>Image déchiffrée</span>
+        <a class="btn btn-ghost btn-sm hidden" id="dlDecrypted" href="#" download><i class="bi bi-download"></i> Télécharger</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Étapes visuelles ============================ -->
+<section class="card hidden mb-2" id="stagesCard">
+  <div class="card-head">
+    <h2 class="card-title"><i class="bi bi-grid-3x3-gap-fill"></i> Étapes intermédiaires</h2>
+    <span class="badge badge-cyan">Vue par étape de la chaîne</span>
+  </div>
+  <div class="stage-strip" id="stageStrip"></div>
+</section>
+
+<!-- ============================ Cartes chaotiques ============================ -->
+<section class="card hidden mb-2" id="chaosCard">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title"><i class="bi bi-activity"></i> Cartes chaotiques</h2>
+      <p class="card-sub">Séquences dérivées de la clé et diagrammes de bifurcation (carte logistique et carte tente)</p>
+    </div>
+    <span class="badge badge-purple" id="chaosParams">—</span>
+  </div>
+
+  <div class="grid grid-2">
+    <div>
+      <p class="form-label mb-1" id="logSeqTitle">Carte logistique — séquence x(n)</p>
+      <div class="chart-box"><canvas id="chartLogSeq"></canvas></div>
+    </div>
+    <div>
+      <p class="form-label mb-1" id="tentSeqTitle">Carte tente — séquence x(n)</p>
+      <div class="chart-box"><canvas id="chartTentSeq"></canvas></div>
+    </div>
+    <div>
+      <p class="form-label mb-1">Carte logistique — diagramme de bifurcation</p>
+      <div class="chart-box tall"><canvas id="chartLogBif"></canvas></div>
+    </div>
+    <div>
+      <p class="form-label mb-1">Carte tente — diagramme de bifurcation</p>
+      <div class="chart-box tall"><canvas id="chartTentBif"></canvas></div>
+    </div>
+  </div>
+
+  <div class="alert alert-info mt-2">
+    <i class="bi bi-info-circle-fill"></i>
+    <div>Chaque carte part d'une condition initiale x₀ et d'un paramètre (r pour la logistique, μ pour la tente) dérivés de la clé par SHA-256. Une variation infime de la clé produit une séquence totalement différente : c'est la sensibilité aux conditions initiales.</div>
+  </div>
+</section>
+
+<!-- ============================ Méthodologie ============================ -->
+<section class="grid grid-main">
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title"><i class="bi bi-diagram-2-fill"></i> Méthodologie du chiffrement d'image</h2>
+    </div>
+    <div class="steps">
+      {% set pipeline = [
+        ("Chargement et prétraitement", "Lecture de l'image, conversion en RGB et réduction proportionnelle si elle dépasse 512 pixels de côté."),
+        ("Vectorisation", "La matrice H × W × 3 est aplatie en un unique vecteur d'octets de longueur N = H·W·3."),
+        ("Séquence chaotique", "Génération par la carte logistique : x(n+1) = r·x(n)·(1 − x(n)), avec x₀ et r dérivés de la clé."),
+        ("Vecteurs chaotiques", "Conversion des valeurs chaotiques [0,1] en un flux d'octets [0,255] : flux de clé."),
+        ("XOR", "Combinaison octet par octet : le résultat est la différence exclusive du pixel et du flux de clé."),
+        ("Permutation P-Box", "Les positions des octets sont mélangées selon une permutation issue d'une seconde séquence chaotique."),
+        ("Substitution S-Box", "Chaque valeur d'octet est remplacée par une bijection de 256 entrées construite de façon chaotique."),
+        ("Diffusion CBC", "C(i) = (S(i) + C(i−1)) mod 256 : chaque octet propage l'influence des précédents."),
+        ("Reconstruction", "Le vecteur chiffré redevient une image (H, W, 3), affichée et téléchargeable en PNG."),
+        ("Déchiffrement", "Opérations inverses dans l'ordre inverse : CBC⁻¹ → S-Box⁻¹ → P-Box⁻¹ → XOR.")
+      ] %}
+      {% for nom, texte in pipeline %}
+      <div class="step" style="animation-delay:{{ 35 * loop.index }}ms">
+        <div class="step-index">{{ "%02d"|format(loop.index) }}</div>
+        <div class="step-body">
+          <div class="step-title">{{ nom }}</div>
+          <div class="step-text">{{ texte }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title"><i class="bi bi-shield-exclamation"></i> Propriétés de sécurité</h2>
+    </div>
+    <div class="alert alert-info mb-2">
+      <i class="bi bi-info-circle-fill"></i>
+      <div>La carte logistique en régime chaotique (r proche de 4) produit des suites sensibles aux conditions initiales : une variation infime de la clé change toute la séquence.</div>
+    </div>
+    <div class="chip-list mb-2">
+      <span class="badge badge-purple">Espace de clés : 2²⁵⁶</span>
+      <span class="badge badge-cyan">Entropie cible : 8,0 bits/octet</span>
+      <span class="badge badge-green">Réversible sans perte</span>
+    </div>
+    <p class="card-sub mb-2">
+      Le module est un formidable support pédagogique : il illustre conjointement le chaos
+      déterministe, la confusion (S-Box), la diffusion (P-Box et CBC) et la sensibilité à la clé.
+      Pour une protection de production, on privilégie toutefois AES-256-GCM.
+    </p>
+    <div class="divider"></div>
+    <p class="form-label mb-1"><i class="bi bi-arrow-repeat"></i> Réversibilité</p>
+    <p class="card-sub mb-0">
+      La chaîne complète est bijective et déterministe. L'application chiffre puis déchiffre
+      immédiatement l'image pour vérifier que la reconstruction est exacte (erreur MSE = 0).
+    </p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const fileInfo = document.getElementById('fileInfo');
+  const clearFileBtn = document.getElementById('clearFileBtn');
+  const imageKey = document.getElementById('imageKey');
+  const runBtn = document.getElementById('runBtn');
+  const runBtnLabel = document.getElementById('runBtnLabel');
+  const progressBar = document.getElementById('progressBar');
+  const stageStrip = document.getElementById('stageStrip');
+  const stagesCard = document.getElementById('stagesCard');
+  const messagesList = document.getElementById('messagesList');
+  const modeGroup = document.getElementById('modeGroup');
+  const chaosCard = document.getElementById('chaosCard');
+  const chaosCharts = {};
+
+  let selectedFile = null;
+  let currentMode = 'encrypt';
+
+  /* --------------------------------------------------- Sélection du fichier */
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('dragover', (event) => { event.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (event.dataTransfer.files.length) setFile(event.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files.length) setFile(fileInput.files[0]); });
+
+  function setFile(file) {
+    const extension = file.name.split('.').pop().toLowerCase();
+    if (!['png', 'jpg', 'jpeg'].includes(extension)) {
+      toast('Format non autorisé. Utilisez une image PNG, JPG ou JPEG.', 'error');
+      return;
+    }
+    if (file.size > 16 * 1024 * 1024) {
+      toast('Le fichier dépasse la taille maximale de 16 Mo.', 'error');
+      return;
+    }
+    selectedFile = file;
+    fileInfo.textContent = `${file.name} — ${(file.size / 1024).toFixed(1)} Ko`;
+    clearFileBtn.classList.remove('hidden');
+    setFramePreview(document.getElementById('frameOriginal'), URL.createObjectURL(file));
+    toast('Image prête à être traitée.', 'success');
+  }
+
+  clearFileBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    resetAll();
+    toast('Sélection réinitialisée.', 'info');
+  });
+
+  /* ------------------------------------------------------------ Aperçu */
+  function setFramePreview(frame, source) {
+    frame.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = source;
+    img.alt = 'Aperçu';
+    frame.appendChild(img);
+  }
+
+  function setFramePlaceholder(frame, icon, label) {
+    frame.innerHTML = `<div class="placeholder"><i class="bi ${icon}"></i>${label}</div>`;
+  }
+
+  /* -------------------------------------------------------- Mode */
+  modeGroup.addEventListener('segment:change', (event) => {
+    currentMode = event.detail.value;
+    runBtnLabel.textContent = currentMode === 'encrypt' ? "Chiffrer l'image" : "Déchiffrer l'image";
+  });
+
+  /* -------------------------------------------------------- Clé aléatoire */
+  document.getElementById('randomKeyBtn').addEventListener('click', () => {
+    const array = new Uint8Array(16);
+    crypto.getRandomValues(array);
+    imageKey.value = Array.from(array).map((b) => b.toString(16).padStart(2, '0')).join('');
+    toast('Clé aléatoire de 128 bits générée.', 'success');
+  });
+
+  /* -------------------------------------------------------- Exécution */
+  runBtn.addEventListener('click', async () => {
+    if (!selectedFile) { toast('Sélectionnez d\'abord une image.', 'error'); return; }
+    const key = imageKey.value.trim();
+    if (key.length < 4) { toast('La clé doit contenir au moins 4 caractères.', 'error'); return; }
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+    formData.append('cle', key);
+
+    const url = currentMode === 'encrypt' ? '/api/image/chiffrer' : '/api/image/dechiffrer';
+    setLoading(runBtn, true, currentMode === 'encrypt' ? 'Chiffrement en cours...' : 'Déchiffrement en cours...');
+    progressBar.classList.remove('hidden');
+
+    try {
+      const payload = await apiForm(url, formData);
+      renderResult(payload);
+      toast(currentMode === 'encrypt' ? 'Image chiffrée avec succès.' : 'Image déchiffrée avec succès.', 'success');
+    } catch (error) {
+      toast(error.message, 'error');
+      messagesList.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i><div>${escapeHtml(error.message)}</div></div>`;
+    } finally {
+      setLoading(runBtn, false);
+      progressBar.classList.add('hidden');
+    }
+  });
+
+  /* -------------------------------------------------------- Rendu */
+  function renderResult(data) {
+    const images = data.images || {};
+    const mesures = data.mesures || {};
+
+    if (images.originale) setFramePreview(document.getElementById('frameOriginal'), images.originale);
+    if (images.chiffree) setFramePreview(document.getElementById('frameEncrypted'), images.chiffree);
+    if (images.dechiffree) setFramePreview(document.getElementById('frameDecrypted'), images.dechiffree);
+
+    // Liens de téléchargement
+    const dlEncrypted = document.getElementById('dlEncrypted');
+    const dlDecrypted = document.getElementById('dlDecrypted');
+    const fichiers = data.fichiers || {};
+    toggleDownload(dlEncrypted, fichiers.chiffree);
+    toggleDownload(dlDecrypted, fichiers.dechiffree);
+
+    // Captions
+    document.getElementById('capOriginal').textContent = mesures.dimensions || '—';
+
+    // Métriques
+    document.getElementById('mEncTime').textContent = mesures.temps_chiffrement_ms !== undefined ? `${mesures.temps_chiffrement_ms} ms` : '—';
+    document.getElementById('mDecTime').textContent = mesures.temps_dechiffrement_ms !== undefined ? `${mesures.temps_dechiffrement_ms} ms` : '—';
+    document.getElementById('mDims').textContent = mesures.dimensions || '—';
+    document.getElementById('mPixels').textContent = mesures.pixels !== undefined ? formatNumber(mesures.pixels, 0) : '—';
+    document.getElementById('mBytes').textContent = mesures.octets !== undefined ? formatNumber(mesures.octets, 0) : '—';
+    document.getElementById('mEntropyOrig').textContent = measuresValue(mesures.entropie_originale);
+    document.getElementById('mEntropyCipher').textContent = measuresValue(mesures.entropie_chiffree !== undefined ? mesures.entropie_chiffree : mesures.entropie_image);
+    document.getElementById('mMse').textContent = mesures.mse !== undefined ? mesures.mse : '—';
+
+    document.getElementById('measuresSub').textContent = currentMode === 'encrypt' ? 'Chiffrement et contrôle de réversibilité' : 'Déchiffrement';
+    document.getElementById('reversibleBadge').classList.toggle('hidden', mesures.reconstruction_exacte !== true);
+
+    // Journal des étapes
+    if (data.messages && data.messages.length) {
+      messagesList.innerHTML = `<div class="steps">${data.messages.map((message, index) => `
+        <div class="step" style="animation-delay:${index * 40}ms">
+          <div class="step-index">${String(index + 1).padStart(2, '0')}</div>
+          <div class="step-body"><div class="step-text">${escapeHtml(message)}</div></div>
+        </div>`).join('')}</div>`;
+    }
+
+    // Étapes visuelles
+    stageStrip.innerHTML = '';
+    if (data.etapes && data.etapes.length) {
+      stagesCard.classList.remove('hidden');
+      data.etapes.forEach((etape, index) => {
+        const card = document.createElement('div');
+        card.className = 'stage-card';
+        card.style.animationDelay = `${index * 55}ms`;
+        card.innerHTML = `<img src="${etape.image}" alt="${escapeHtml(etape.nom)}"><span>${escapeHtml(etape.nom)}</span>`;
+        stageStrip.appendChild(card);
+      });
+    } else {
+      stagesCard.classList.add('hidden');
+    }
+
+    // Cartes chaotiques
+    renderChaos(data.cartes_chaotiques);
+  }
+
+  /* ------------------------------------------------ Cartes chaotiques */
+  function destroyChaosChart(key) {
+    if (chaosCharts[key]) { chaosCharts[key].destroy(); delete chaosCharts[key]; }
+  }
+
+  function renderSequenceChart(canvasId, key, sequence, borderColor, backgroundColor) {
+    destroyChaosChart(key);
+    const labels = sequence.map((_, index) => index + 1);
+    chaosCharts[key] = new Chart(document.getElementById(canvasId), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{ label: 'x(n)', data: sequence, borderColor, backgroundColor, fill: true, pointRadius: 0, borderWidth: 1.4, tension: 0 }],
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: gridScales({
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+          y: { min: 0, max: 1, grid: { color: 'rgba(60,180,130,0.09)' } },
+        }),
+      },
+    });
+  }
+
+  function renderBifurcationChart(canvasId, key, bifurcation, color) {
+    destroyChaosChart(key);
+    const points = bifurcation.parametres.map((parametre, index) => ({ x: parametre, y: bifurcation.valeurs[index] }));
+    chaosCharts[key] = new Chart(document.getElementById(canvasId), {
+      type: 'scatter',
+      data: { datasets: [{ label: 'Bifurcation', data: points, backgroundColor: color, pointRadius: 0.7, pointHoverRadius: 2 }] },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: gridScales({
+          x: { grid: { color: 'rgba(60,180,130,0.07)' }, ticks: { maxTicksLimit: 6, maxRotation: 0 } },
+          y: { min: 0, max: 1, grid: { color: 'rgba(60,180,130,0.07)' } },
+        }),
+      },
+    });
+  }
+
+  function renderChaos(data) {
+    if (!data) { chaosCard.classList.add('hidden'); return; }
+    chaosCard.classList.remove('hidden');
+
+    const log = data.logistique;
+    const tent = data.tente;
+    document.getElementById('logSeqTitle').textContent =
+      `${log.nom} — séquence x(n) (x₀ = ${log.x0}, ${log.parametre_nom} = ${log.parametre})`;
+    document.getElementById('tentSeqTitle').textContent =
+      `${tent.nom} — séquence x(n) (x₀ = ${tent.x0}, ${tent.parametre_nom} = ${tent.parametre})`;
+    document.getElementById('chaosParams').textContent =
+      `Logistique x₀ = ${log.x0}, r = ${log.parametre} · Tente x₀ = ${tent.x0}, μ = ${tent.parametre}`;
+
+    renderSequenceChart('chartLogSeq', 'logSeq', log.sequence, 'rgba(34,197,94,0.95)', 'rgba(34,197,94,0.16)');
+    renderSequenceChart('chartTentSeq', 'tentSeq', tent.sequence, 'rgba(132,204,22,0.95)', 'rgba(132,204,22,0.16)');
+    renderBifurcationChart('chartLogBif', 'logBif', log.bifurcation, 'rgba(45,212,191,0.85)');
+    renderBifurcationChart('chartTentBif', 'tentBif', tent.bifurcation, 'rgba(45,212,191,0.85)');
+  }
+
+  function measuresValue(value) {
+    return value === undefined || value === null ? '—' : `${value} bits/octet`;
+  }
+
+  function toggleDownload(link, href) {
+    if (href) { link.href = href; link.classList.remove('hidden'); }
+    else { link.classList.add('hidden'); }
+  }
+
+  /* -------------------------------------------------------- Réinitialiser */
+  function resetAll() {
+    selectedFile = null;
+    fileInput.value = '';
+    fileInfo.textContent = 'Aucune image sélectionnée.';
+    clearFileBtn.classList.add('hidden');
+    setFramePlaceholder(document.getElementById('frameOriginal'), 'bi-image', 'Image originale');
+    setFramePlaceholder(document.getElementById('frameEncrypted'), 'bi-shuffle', 'Image chiffrée');
+    setFramePlaceholder(document.getElementById('frameDecrypted'), 'bi-unlock', 'Image déchiffrée');
+    document.getElementById('dlEncrypted').classList.add('hidden');
+    document.getElementById('dlDecrypted').classList.add('hidden');
+    stagesCard.classList.add('hidden');
+    stageStrip.innerHTML = '';
+    chaosCard.classList.add('hidden');
+    Object.keys(chaosCharts).forEach(destroyChaosChart);
+    messagesList.innerHTML = '<p class="form-hint mb-0">Le journal du traitement apparaîtra ici.</p>';
+    ['mEncTime', 'mDecTime', 'mDims', 'mPixels', 'mBytes', 'mEntropyOrig', 'mEntropyCipher', 'mMse', 'capOriginal'].forEach((id) => { document.getElementById(id).textContent = '—'; });
+    document.getElementById('measuresSub').textContent = 'Aucune opération exécutée';
+    document.getElementById('reversibleBadge').classList.add('hidden');
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', () => { resetAll(); toast('Interface réinitialisée.', 'info'); });
+
+  /* ------------------------------------------- Présélection par URL (?section=) */
+  (async function applyPreset() {
+    if (new URLSearchParams(window.location.search).get('section') !== 'chaos') return;
+    try {
+      const key = imageKey.value.trim() || 'DigitalCrypto-2026!';
+      const payload = await apiFetch(`/api/image/chaos?cle=${encodeURIComponent(key)}`);
+      renderChaos(payload.cartes_chaotiques);
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+    chaosCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de bord{% endblock %}
+{% block page_icon %}bi-grid-1x2-fill{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block page_sub %}Chaque carte ouvre un module avec ses formules, ses étapes et un atelier pratique.{% endblock %}
+
+{% block topbar_actions %}
+<span class="badge badge-blue">{{ counts.total }} algorithmes · 6 modules</span>
+{% endblock %}
+
+{% block content %}
+{% set modules = [
+  {"nom": "Arithmétique", "compte": 4, "url": url_for('arithmetic')},
+  {"nom": "Classique",    "compte": 6, "url": url_for('text_encryption')},
+  {"nom": "Symétrique",   "compte": 7, "url": url_for('text_encryption')},
+  {"nom": "Asymétrique",  "compte": 1, "url": url_for('text_encryption', algo='rsa')},
+  {"nom": "Images",       "compte": 2, "url": url_for('image_encryption')},
+  {"nom": "Hachage",      "compte": 1, "url": url_for('about')}
+] %}
+
+{% set methodes = [
+  {"nom": "Division et PGCD", "definition": "Plus grand commun diviseur et divisions successives. Entrez a, b.", "url": url_for('arithmetic', op='division')},
+  {"nom": "Calcul modulaire", "definition": "Addition, multiplication et puissance modulo n. Entrez a, b, n.", "url": url_for('arithmetic', op='modulaire')},
+  {"nom": "Inverse modulaire", "definition": "Euclide étendu pour trouver a⁻¹ modulo n. Entrez a, n.", "url": url_for('arithmetic', op='inverse')},
+  {"nom": "Inverse de matrice", "definition": "Inverse d'une matrice 2 × 2, utilisée par Hill. Entrez a b c d.", "url": url_for('arithmetic', op='matrice')},
+
+  {"nom": "Transposition", "definition": "Les lettres changent de place, pas de valeur. L'ordre alphabétique de la clé donne la permutation.", "url": url_for('text_encryption', algo='railfence')},
+  {"nom": "César", "definition": "Substitution monoalphabétique par décalage dans Z/26Z.", "url": url_for('text_encryption', algo='cesar')},
+  {"nom": "Affine", "definition": "Substitution définie par une fonction affine.", "url": url_for('text_encryption', algo='affine')},
+  {"nom": "Vigenère", "definition": "Substitution polyalphabétique : chaque lettre de la clé donne un décalage.", "url": url_for('text_encryption', algo='vigenere')},
+  {"nom": "Hill", "definition": "Chiffrement polygraphique par matrice n × n (n = 2, 3 ou 4 ; entrez n² entiers).", "url": url_for('text_encryption', algo='hill')},
+  {"nom": "Analyse fréquentielle", "definition": "Cryptanalyse de César : la lettre la plus fréquente est supposée être E (fiable surtout sur un texte long).", "url": url_for('comparison')},
+
+  {"nom": "DES", "definition": "Chiffrement par blocs de 64 bits, clé de 56 bits utiles (8 caractères), schéma de Feistel à 16 tours. Mode CBC.", "url": url_for('text_encryption', algo='des')},
+  {"nom": "AES", "definition": "Chiffrement par blocs de 128 bits, clé de 128, 192 ou 256 bits. Mode CBC/GCM.", "url": url_for('text_encryption', algo='aes')},
+  {"nom": "XOR, décalages, rotations", "definition": "Texte : mot binaire x.", "url": url_for('text_encryption', algo='feistel')},
+  {"nom": "Schéma de Feistel", "definition": "Texte : L, R (8 bits chacun). Ici f(r, k) = R ⊕ K, à choisir pour l'exemple.", "url": url_for('text_encryption', algo='feistel')},
+  {"nom": "Mode ECB (AES)", "definition": "Chaque bloc est chiffré indépendamment, à comparer avec CBC (module AES).", "url": url_for('text_encryption', algo='aes')},
+  {"nom": "DES pas à pas", "definition": "Un bloc : 8 caractères ou 16 chiffres hexadécimaux. Sous-clés et 16 tours affichés.", "url": url_for('laboratory', algo='des')},
+  {"nom": "AES pas à pas", "definition": "Un bloc : 16 caractères ou 32 chiffres hexadécimaux. Expansion de clé et états affichés.", "url": url_for('laboratory', algo='aes')},
+
+  {"nom": "RSA", "definition": "Clé publique pour chiffrer, clé privée pour déchiffrer. Chaque octet est chiffré séparément (version pédagogique).", "url": url_for('text_encryption', algo='rsa')},
+
+  {"nom": "Chiffrement chaotique", "definition": "Carte logistique, S-box, puis diffusion en chaîne (schéma du cours).", "url": url_for('image_encryption')},
+  {"nom": "Cartes chaotiques", "definition": "Suites pseudo-aléatoires qui fournissent la clé du chiffrement d'images (vecteur V du chapitre 5). Domaines du paramètre : logistique ]0, 4[, tente ]0, 2], PWLCM ]0, 0.5[, sinus ]0, 1[, Chebyshev entre 2 et 8, Hénon a = 1.4 ; en 2D, le paramètre est y₀.", "url": url_for('image_encryption', section='chaos')},
+
+  {"nom": "MD5, MD6 et SHA", "definition": "Empreinte de taille fixe. Une fonction de hachage est à sens unique : il n'existe pas de déchiffrement.", "url": url_for('about')}
+] %}
+
+<!-- =============================== Modules ================================ -->
+<section class="grid grid-3 mb-2" style="gap:14px">
+  {% for mod in modules %}
+  <a class="module-card" href="{{ mod.url }}">
+    <span class="module-name">{{ mod.nom }}</span>
+    <span class="module-count">{{ mod.compte }} module(s)</span>
+  </a>
+  {% endfor %}
+</section>
+
+<!-- =============================== Méthodes =============================== -->
+<section class="grid grid-auto mb-2" style="gap:14px">
+  {% for m in methodes %}
+  <a class="method-card" href="{{ m.url }}">
+    <h3 class="method-name">{{ m.nom }}</h3>
+    <p class="method-def">{{ m.definition }}</p>
+  </a>
+  {% endfor %}
+</section>
+
+<!-- ======================= Catalogue et activité ========================= -->
+<section class="grid grid-main">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Répartition du catalogue</h2>
+        <p class="card-sub">Algorithmes classiques et modernes pris en charge</p>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="chartCatalogue"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">Opérations récentes</h2>
+      <span class="badge badge-blue">{{ stats.analyses }} analyse(s)</span>
+    </div>
+    {% if operations %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Heure</th><th>Module</th><th>Opération</th><th>Durée</th></tr>
+        </thead>
+        <tbody>
+          {% for op in operations %}
+          <tr>
+            <td class="mono">{{ op.heure }}</td>
+            <td>
+              {% if op.type == 'texte' %}<span class="badge badge-blue">Texte</span>
+              {% elif op.type == 'image' %}<span class="badge badge-purple">Image</span>
+              {% else %}<span class="badge badge-cyan">{{ op.type }}</span>{% endif %}
+            </td>
+            <td>{{ op.libelle }}</td>
+            <td class="mono">{{ op.duree_ms }} ms</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+      <div>
+        Aucune opération pour le moment. Les chiffrements que vous exécutez apparaîtront ici,
+        avec leur durée réelle mesurée en millisecondes.
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="divider"></div>
+    <h3 class="card-title" style="font-size:13.5px">Rappel de sécurité</h3>
+    <p class="card-sub mb-0">
+      Les algorithmes classiques (César, Affine, Vigenère, Hill) et historiques (DES, 3DES) sont
+      présentés à des fins pédagogiques. Pour toute donnée réelle, utilisez AES-256-GCM ou, pour
+      l'échange de clés, RSA-OAEP de 2048 bits ou plus.
+    </p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const canvas = document.getElementById('chartCatalogue');
+    if (!canvas || typeof Chart === 'undefined') return;
+    new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: ['Algorithmes classiques', 'Algorithmes modernes'],
+        datasets: [{
+          data: [{{ counts.classique }}, {{ counts.moderne }}],
+          backgroundColor: ['rgba(34,197,94,0.85)', 'rgba(132,204,22,0.85)'],
+          borderColor: 'rgba(6,16,12,0.9)',
+          borderWidth: 3,
+          hoverOffset: 8,
+        }],
+      },
+      options: {
+        cutout: '62%',
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${ctx.label} : ${ctx.parsed}`,
+            },
+          },
+        },
+      },
+    });
+  });
+</script>
+{% endblock %}

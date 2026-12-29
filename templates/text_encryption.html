@@ -1,0 +1,642 @@
+{% extends "base.html" %}
+
+{% block title %}Chiffrement de texte{% endblock %}
+{% block page_icon %}bi-file-earmark-lock2-fill{% endblock %}
+{% block page_title %}Chiffrement de texte{% endblock %}
+{% block page_sub %}Chiffrez et déchiffrez un message avec 11 algorithmes classiques et modernes{% endblock %}
+
+{% block topbar_actions %}
+<span class="badge badge-blue"><i class="bi bi-collection-fill"></i> {{ algorithms|length }} algorithmes</span>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-main">
+
+  <!-- ================================ Colonne gauche ================================ -->
+  <div style="display:flex;flex-direction:column;gap:18px">
+
+    <!-- Configuration -->
+    <section class="card glow-blue">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title"><i class="bi bi-gear-fill"></i> Configuration</h2>
+          <p class="card-sub">Sélectionnez l'algorithme, la clé et le texte à traiter</p>
+        </div>
+        <div class="segmented" id="modeGroup">
+          <button type="button" class="active" data-value="encrypt"><i class="bi bi-lock-fill"></i> Chiffrer</button>
+          <button type="button" data-value="decrypt"><i class="bi bi-unlock-fill"></i> Déchiffrer</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="algorithmSelect"><i class="bi bi-diagram-3-fill"></i> Algorithme <span class="req">*</span></label>
+        <select class="form-select" id="algorithmSelect">
+          <optgroup label="Cryptographie classique">
+            {% for algo in algorithms if algo.categorie == 'Classique' %}
+            <option value="{{ algo.id }}">{{ algo.nom }}</option>
+            {% endfor %}
+          </optgroup>
+          <optgroup label="Cryptographie moderne">
+            {% for algo in algorithms if algo.categorie == 'Moderne' %}
+            <option value="{{ algo.id }}">{{ algo.nom }}</option>
+            {% endfor %}
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Paramètres dynamiques -->
+      <div class="form-row">
+        <div class="form-group hidden" data-field="decalage">
+          <label class="form-label" for="paramDecalage"><i class="bi bi-shuffle"></i> Décalage (0 à 25)</label>
+          <input class="form-control" type="number" id="paramDecalage" min="0" max="25" value="3">
+        </div>
+
+        <div class="form-group hidden" data-field="a">
+          <label class="form-label" for="paramA"><i class="bi bi-hash"></i> Coefficient a</label>
+          <input class="form-control" type="number" id="paramA" value="5">
+          <p class="form-hint">Valeurs inversibles modulo 26 : 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25</p>
+        </div>
+
+        <div class="form-group hidden" data-field="b">
+          <label class="form-label" for="paramB"><i class="bi bi-hash"></i> Coefficient b</label>
+          <input class="form-control" type="number" id="paramB" value="8">
+        </div>
+
+        <div class="form-group hidden" data-field="cle">
+          <label class="form-label" for="paramCle"><i class="bi bi-key-fill"></i> Clé / phrase secrète</label>
+          <input class="form-control" type="text" id="paramCle" value="CRYPTOLAB" autocomplete="off">
+          <p class="form-hint" id="cleHint">Le mot-clé ne doit contenir que des lettres pour Vigenère.</p>
+        </div>
+
+        <div class="form-group hidden" data-field="matrice">
+          <label class="form-label" for="paramMatrice"><i class="bi bi-grid-3x3-gap-fill"></i> Matrice-clé (2×2 ou 3×3)</label>
+          <input class="form-control mono" type="text" id="paramMatrice" value="1 2 3 5" autocomplete="off">
+          <p class="form-hint">Valeurs de 0 à 25, séparées par des espaces. Le déterminant doit être premier avec 26.</p>
+        </div>
+
+        <div class="form-group hidden" data-field="lignes">
+          <label class="form-label" for="paramLignes"><i class="bi bi-distribute-vertical"></i> Nombre de lignes</label>
+          <input class="form-control" type="number" id="paramLignes" min="2" max="40" value="4">
+        </div>
+
+        <div class="form-group hidden" data-field="motcle">
+          <label class="form-label" for="paramMotCle"><i class="bi bi-key"></i> Mot-clé de transposition</label>
+          <input class="form-control" type="text" id="paramMotCle" value="SECRET" autocomplete="off">
+          <p class="form-hint">Les colonnes sont lues selon l'ordre alphabétique des lettres du mot-clé.</p>
+        </div>
+
+        <div class="form-group hidden" data-field="tours">
+          <label class="form-label" for="paramTours"><i class="bi bi-arrow-repeat"></i> Nombre de tours</label>
+          <input class="form-control" type="number" id="paramTours" min="4" max="32" value="16">
+        </div>
+
+        <div class="form-group hidden" data-field="configaes">
+          <label class="form-label" for="paramConfigAes"><i class="bi bi-shield-shaded"></i> Configuration AES</label>
+          <select class="form-select" id="paramConfigAes">
+            {% for config in aes_configs %}
+            <option value="{{ config.id }}" {% if config.id == 'aes-256-gcm' %}selected{% endif %}>{{ config.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="textInput"><i class="bi bi-fonts"></i> Texte à traiter <span class="req">*</span></label>
+        <textarea class="form-control" id="textInput" rows="6" placeholder="Saisissez le message à chiffrer ou le texte chiffré à déchiffrer...">La cryptographie protège l'information : confidentialité, intégrité et authenticité.</textarea>
+        <div class="flex-between mt-1">
+          <p class="form-hint mb-0"><span id="charCount">0</span> caractère(s) · <span id="byteCount">0</span> octet(s)</p>
+          <button type="button" class="copy-btn" id="fillExampleBtn"><i class="bi bi-magic"></i> Insérer un exemple</button>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn-primary" id="runBtn"><i class="bi bi-lightning-charge-fill"></i> <span id="runBtnLabel">Exécuter le chiffrement</span></button>
+        <button type="button" class="btn btn-ghost" id="randomKeyBtn"><i class="bi bi-dice-5-fill"></i> Clé aléatoire</button>
+        <button type="button" class="btn btn-ghost" id="swapBtn"><i class="bi bi-arrow-left-right"></i> Utiliser le résultat</button>
+        <button type="button" class="btn btn-danger" id="clearBtn"><i class="bi bi-eraser-fill"></i> Effacer</button>
+      </div>
+    </section>
+
+    <!-- Résultat -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title"><i class="bi bi-clipboard-check"></i> Résultat</h2>
+          <p class="card-sub" id="resultSub">Aucune opération exécutée</p>
+        </div>
+        <button type="button" class="copy-btn" id="copyResult"><i class="bi bi-clipboard"></i> Copier</button>
+      </div>
+      <div class="result-box empty" id="resultBox">Le résultat apparaîtra ici après exécution.</div>
+
+      <div class="metrics mt-2">
+        <div class="metric"><div class="metric-label">Temps d'exécution</div><div class="metric-value" id="metricTime">—</div></div>
+        <div class="metric"><div class="metric-label">Taille d'entrée</div><div class="metric-value purple" id="metricIn">—</div></div>
+        <div class="metric"><div class="metric-label">Taille de sortie</div><div class="metric-value purple" id="metricOut">—</div></div>
+        <div class="metric"><div class="metric-label">Algorithme</div><div class="metric-value green" id="metricAlgo">—</div></div>
+      </div>
+    </section>
+
+    <!-- Étapes de traitement -->
+    <section class="card hidden" id="stepsCard">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title"><i class="bi bi-list-ol"></i> Étapes de traitement</h2>
+          <p class="card-sub" id="stepsSub">Détail de la transformation, étape par étape</p>
+        </div>
+      </div>
+      <div id="stepsContent"></div>
+    </section>
+  </div>
+
+  <!-- ================================ Colonne droite ================================ -->
+  <div style="display:flex;flex-direction:column;gap:18px">
+
+    <!-- Explication -->
+    <section class="card glow-purple">
+      <div class="card-head">
+        <h2 class="card-title"><i class="bi bi-book-half"></i> Comprendre l'algorithme</h2>
+      </div>
+      <h3 class="mb-1" id="algoName">—</h3>
+      <div class="chip-list mb-2">
+        <span class="badge badge-blue" id="algoCategory">—</span>
+        <span class="badge badge-cyan" id="algoFamily">—</span>
+        <span class="badge badge-purple" id="algoSpace">—</span>
+      </div>
+      <p class="form-label mb-1"><i class="bi bi-diagram-2-fill"></i> Principe</p>
+      <p style="font-size:13px;color:var(--text-soft)" id="algoPrinciple">—</p>
+      <p class="form-label mb-1 mt-2"><i class="bi bi-shield-exclamation"></i> Sécurité</p>
+      <p style="font-size:13px;color:var(--text-soft)" id="algoSecurity">—</p>
+      <div class="alert alert-warn mt-2" id="algoWarning">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div id="algoWarningText">—</div>
+      </div>
+    </section>
+
+    <!-- Panneau RSA -->
+    <section class="card hidden" id="rsaPanel">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title"><i class="bi bi-key-fill"></i> Paire de clés RSA</h2>
+          <p class="card-sub">Génération réelle par PyCryptodome — clé publique et clé privée</p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="paramRsaBits"><i class="bi bi-sliders"></i> Taille de clé</label>
+          <select class="form-select" id="paramRsaBits">
+            {% for size in rsa_sizes %}<option value="{{ size }}" {% if size == 2048 %}selected{% endif %}>RSA-{{ size }} bits</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rsaKeySelect"><i class="bi bi-collection-fill"></i> Paire active</label>
+          <select class="form-select" id="rsaKeySelect"><option value="">Aucune paire générée</option></select>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-accent btn-block" id="generateRsaBtn"><i class="bi bi-plus-circle-fill"></i> Générer une paire de clés</button>
+
+      <div class="divider"></div>
+
+      <label class="form-label"><i class="bi bi-unlock-fill"></i> Clé publique (PEM)</label>
+      <textarea class="form-control mono" id="rsaPublic" rows="4" readonly placeholder="La clé publique apparaîtra ici..."></textarea>
+      <button type="button" class="copy-btn mt-1" id="copyPublic"><i class="bi bi-clipboard"></i> Copier la clé publique</button>
+
+      <label class="form-label mt-2"><i class="bi bi-lock-fill"></i> Clé privée (PEM)</label>
+      <textarea class="form-control mono" id="rsaPrivate" rows="6" readonly placeholder="La clé privée apparaîtra ici (usage pédagogique uniquement)..."></textarea>
+      <button type="button" class="copy-btn mt-1" id="copyPrivate"><i class="bi bi-clipboard"></i> Copier la clé privée</button>
+
+      <div class="divider"></div>
+      <label class="form-label" for="paramCleRsa"><i class="bi bi-key"></i> Clé externe (facultatif)</label>
+      <textarea class="form-control mono" id="paramCleRsa" rows="3" placeholder="Collez une clé PEM (publique pour chiffrer, privée pour déchiffrer)..."></textarea>
+      <p class="form-hint">Si ce champ est vide, la paire active ci-dessus est utilisée.</p>
+    </section>
+
+    <!-- Aide -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title"><i class="bi bi-question-circle-fill"></i> Mode d'emploi</h2>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-index">01</div>
+          <div class="step-body">
+            <div class="step-title">Choisir l'algorithme</div>
+            <div class="step-text">Les paramètres de clé s'adaptent automatiquement à l'algorithme sélectionné.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-index">02</div>
+          <div class="step-body">
+            <div class="step-title">Saisir la clé et le texte</div>
+            <div class="step-text">Utilisez « Clé aléatoire » pour obtenir une clé valide générée de manière sûre.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-index">03</div>
+          <div class="step-body">
+            <div class="step-title">Exécuter puis vérifier</div>
+            <div class="step-text">Copiez le résultat, refusez-le dans le champ puis déchiffrez pour valider la réversibilité.</div>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-info mt-2">
+        <i class="bi bi-info-circle-fill"></i>
+        <div>AES-GCM vérifie l'intégrité du message : une clé erronée ou un texte altéré sont détectés et signalés.</div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ALGORITHMS = {{ algorithms|tojson }};
+  const FIELD_MAP = {
+    cesar: ['decalage'],
+    affine: ['a', 'b'],
+    vigenere: ['cle'],
+    hill: ['matrice'],
+    railfence: ['lignes'],
+    columnar: ['motcle'],
+    feistel: ['cle', 'tours'],
+    des: ['cle'],
+    '3des': ['cle'],
+    aes: ['cle', 'configaes'],
+    rsa: []
+  };
+
+  const algorithmSelect = document.getElementById('algorithmSelect');
+  const modeGroup = document.getElementById('modeGroup');
+  const textInput = document.getElementById('textInput');
+  const resultBox = document.getElementById('resultBox');
+  const stepsCard = document.getElementById('stepsCard');
+  const stepsContent = document.getElementById('stepsContent');
+  const stepsSub = document.getElementById('stepsSub');
+  const rsaPanel = document.getElementById('rsaPanel');
+  const rsaPairs = {};
+
+  let currentMode = 'encrypt';
+
+  /* ------------------------------------------------ Affichage conditionnel */
+  function currentAlgorithm() {
+    return ALGORITHMS.find((a) => a.id === algorithmSelect.value) || ALGORITHMS[0];
+  }
+
+  function updateFields() {
+    const algo = currentAlgorithm();
+    const visible = FIELD_MAP[algo.id] || [];
+    document.querySelectorAll('[data-field]').forEach((group) => {
+      group.classList.toggle('hidden', !visible.includes(group.dataset.field));
+    });
+    rsaPanel.classList.toggle('hidden', algo.id !== 'rsa');
+
+    // Explication
+    document.getElementById('algoName').textContent = algo.nom;
+    document.getElementById('algoCategory').textContent = algo.categorie;
+    document.getElementById('algoFamily').textContent = algo.famille;
+    document.getElementById('algoSpace').textContent = 'Espace de clés : ' + (algo.espace_cles || '—');
+    document.getElementById('algoPrinciple').textContent = algo.principe;
+    document.getElementById('algoSecurity').textContent = algo.securite;
+
+    const cleField = document.getElementById('paramCle');
+    cleField.placeholder = algo.id === 'vigenere' ? 'Mot-clé alphabétique (ex. CRYPTOLAB)' : 'Phrase secrète ou clé hexadécimale';
+    document.getElementById('cleHint').textContent = algo.id === 'des'
+      ? 'Clé de 8 octets : phrase secrète (dérivée par SHA-256) ou 16 caractères hexadécimaux.'
+      : (algo.id === '3des'
+        ? 'Clé de 24 octets : phrase secrète (dérivée par SHA-256) ou 48 caractères hexadécimaux.'
+        : (algo.id === 'feistel'
+          ? 'Clé maîtresse dérivée par SHA-256 pour produire les sous-clés de chaque tour.'
+          : 'Phrase secrète dérivée par SHA-256, ou clé hexadécimale de la bonne longueur.'));
+  }
+
+  function updateModeUi() {
+    document.getElementById('runBtnLabel').textContent = currentMode === 'encrypt' ? 'Exécuter le chiffrement' : 'Exécuter le déchiffrement';
+  }
+
+  modeGroup.addEventListener('segment:change', (event) => {
+    currentMode = event.detail.value;
+    updateModeUi();
+  });
+
+  algorithmSelect.addEventListener('change', () => {
+    updateFields();
+    if (algorithmSelect.value === 'rsa' && !Object.keys(rsaPairs).length) {
+      toast('Générez une paire de clés RSA pour commencer.', 'info');
+    }
+  });
+
+  /* ------------------------------------------------------ Paramètres */
+  function collectParams() {
+    const id = algorithmSelect.value;
+    const needs = FIELD_MAP[id] || [];
+    const params = {};
+    const value = (elementId) => document.getElementById(elementId).value;
+
+    if (needs.includes('decalage')) params.decalage = value('paramDecalage');
+    if (needs.includes('a')) params.a = value('paramA');
+    if (needs.includes('b')) params.b = value('paramB');
+    if (needs.includes('cle')) params.cle = value('paramCle');
+    if (needs.includes('matrice')) params.matrice = value('paramMatrice');
+    if (needs.includes('lignes')) params.lignes = value('paramLignes');
+    if (needs.includes('motcle')) params.mot_cle = value('paramMotCle');
+    if (needs.includes('tours')) params.tours = value('paramTours');
+    if (needs.includes('configaes')) params.config_aes = value('paramConfigAes');
+
+    if (id === 'rsa') {
+      const external = document.getElementById('paramCleRsa').value.trim();
+      params.cle = external || value('rsaKeySelect');
+      params.rsa_bits = value('paramRsaBits');
+      if (!params.cle) throw new Error('Générez d\'abord une paire de clés RSA, ou collez une clé PEM.');
+    }
+    return params;
+  }
+
+  /* --------------------------------------------------- Compteurs */
+  function updateCounters() {
+    const text = textInput.value;
+    document.getElementById('charCount').textContent = text.length.toLocaleString('fr-FR');
+    document.getElementById('byteCount').textContent = new TextEncoder().encode(text).length.toLocaleString('fr-FR');
+  }
+  textInput.addEventListener('input', updateCounters);
+
+  /* --------------------------------------------------- Exécution */
+  document.getElementById('runBtn').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (!textInput.value.trim()) { toast('Saisissez un texte à traiter.', 'error'); return; }
+
+    let params;
+    try { params = collectParams(); } catch (error) { toast(error.message, 'error'); return; }
+
+    setLoading(button, true);
+    try {
+      const payload = await apiJson('/api/texte/executer', {
+        algorithme: algorithmSelect.value,
+        mode: currentMode,
+        texte: textInput.value,
+        parametres: params,
+      });
+      renderResult(payload.resultat);
+    } catch (error) {
+      showError(resultBox, error.message);
+      document.getElementById('resultSub').textContent = 'Échec de l\'opération';
+      toast(error.message, 'error');
+    } finally {
+      setLoading(button, false);
+    }
+  });
+
+  function renderResult(data) {
+    showResult(resultBox, data.resultat);
+    document.getElementById('resultSub').textContent = `${data.mode} · ${data.algorithme}`;
+    document.getElementById('metricTime').textContent = `${data.temps_ms} ms`;
+    document.getElementById('metricIn').textContent = `${data.taille_entree} o`;
+    document.getElementById('metricOut').textContent = `${data.taille_sortie} o`;
+    document.getElementById('metricAlgo').textContent = data.categorie;
+
+    const warningBox = document.getElementById('algoWarningText');
+    warningBox.textContent = data.avertissement;
+    document.getElementById('algoWarning').classList.toggle('alert-danger', data.avertissement.includes('jamais'));
+    document.getElementById('algoWarning').classList.toggle('alert-warn', !data.avertissement.includes('jamais'));
+
+    renderSteps(data.etapes, data.mode);
+    initCopyButtons();
+  }
+
+  /* --------------------------------------------------- Étapes */
+  function renderSteps(etapes, mode) {
+    stepsContent.innerHTML = '';
+    if (!etapes || (Array.isArray(etapes) && !etapes.length)) { stepsCard.classList.add('hidden'); return; }
+
+    stepsCard.classList.remove('hidden');
+    const sens = mode === 'Chiffrement' ? 'chiffrement' : 'déchiffrement';
+
+    // Cas 1 : listes d'informations
+    if (Array.isArray(etapes) && etapes.length && etapes[0].detail) {
+      stepsSub.textContent = 'Paramètres du traitement';
+      const list = document.createElement('div');
+      list.className = 'steps';
+      etapes.forEach((item, index) => {
+        const node = document.createElement('div');
+        node.className = 'step';
+        node.style.animationDelay = `${index * 50}ms`;
+        node.innerHTML = `<div class="step-index">${String(index + 1).padStart(2, '0')}</div>
+          <div class="step-body"><div class="step-text">${escapeHtml(item.detail)}</div></div>`;
+        list.appendChild(node);
+      });
+      stepsContent.appendChild(list);
+      return;
+    }
+
+    // Cas 2 : tableaux de transposition
+    if (!Array.isArray(etapes) && etapes.grille) {
+      stepsSub.textContent = `Réagencement des positions (${sens})`;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'grid-preview mb-2';
+      const table = document.createElement('table');
+      etapes.grille.forEach((row) => {
+        const tr = document.createElement('tr');
+        [...row].forEach((char) => {
+          const td = document.createElement('td');
+          td.textContent = char;
+          if (char === '·') td.classList.add('dot');
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+      wrapper.appendChild(table);
+      stepsContent.appendChild(wrapper);
+
+      const info = document.createElement('div');
+      info.className = 'alert alert-info mb-2';
+      info.innerHTML = etapes.mot_cle
+        ? `<i class="bi bi-info-circle-fill"></i><div>Ordre de lecture des colonnes : <span class="kbd">${etapes.ordre_colonnes.join(' → ')}</span> (mot-clé « ${escapeHtml(etapes.mot_cle)} »)</div>`
+        : `<i class="bi bi-info-circle-fill"></i><div>Zigzag sur ${etapes.lignes} lignes, lecture ligne par ligne.</div>`;
+      stepsContent.appendChild(info);
+
+      stepsContent.appendChild(buildMappingTable(etapes.mapping, mode));
+      return;
+    }
+
+    // Cas 3 : correspondance caractère par caractère
+    if (Array.isArray(etapes)) {
+      stepsSub.textContent = `Correspondance caractère par caractère (${sens})`;
+      const hasKey = etapes.some((item) => item.cle !== undefined);
+      const table = document.createElement('div');
+      table.className = 'table-wrap';
+      table.innerHTML = `
+        <table class="data-table">
+          <thead><tr>
+            <th>Position</th><th>Original</th>
+            ${hasKey ? '<th>Clé</th>' : ''}
+            <th>Indice</th><th>Résultat</th><th>Indice final</th>
+          </tr></thead>
+          <tbody>
+            ${etapes.map((item) => `
+              <tr>
+                <td class="mono">${item.position}</td>
+                <td class="mono">${escapeHtml(item.original)}</td>
+                ${hasKey ? `<td class="mono">${escapeHtml(item.cle)}</td>` : ''}
+                <td class="mono">${item.indice_original === null || item.indice_original === undefined ? '—' : item.indice_original}</td>
+                <td class="mono">${escapeHtml(item.resultat)}</td>
+                <td class="mono">${item.indice_resultat === null || item.indice_resultat === undefined ? '—' : item.indice_resultat}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      stepsContent.appendChild(table);
+      const note = document.createElement('p');
+      note.className = 'form-hint mt-1';
+      note.textContent = 'Les 12 premiers caractères sont détaillés ; les caractères non alphabétiques sont conservés à l\'identique.';
+      stepsContent.appendChild(note);
+    }
+  }
+
+  function buildMappingTable(mapping, mode) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-wrap';
+    const rows = mapping.slice(0, 40).map((item) => `
+      <tr>
+        <td class="mono">${item.origine !== undefined ? item.origine : item.position}</td>
+        <td class="mono">${escapeHtml(item.lettre)}</td>
+        <td class="mono">${item.nouvelle_position !== undefined ? item.nouvelle_position : `ligne ${item.ligne + 1}, colonne ${item.colonne + 1}`}</td>
+      </tr>`).join('');
+    wrapper.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Position d'origine</th><th>Caractère</th><th>Emplacement</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    return wrapper;
+  }
+
+  /* --------------------------------------------------- Actions annexes */
+  document.getElementById('copyResult').addEventListener('click', (event) => {
+    const text = resultBox.classList.contains('empty') ? '' : resultBox.textContent.trim();
+    if (!text) { toast('Aucun résultat à copier.', 'info'); return; }
+    copyText(text, event.currentTarget);
+  });
+
+  document.getElementById('randomKeyBtn').addEventListener('click', async () => {
+    try {
+      const payload = await apiJson('/api/texte/cle-aleatoire', {
+        algorithme: algorithmSelect.value,
+        parametres: collectParamsSafe(),
+      });
+      const key = payload.cle;
+      if (key.public_pem) {
+        rsaPairs[key.kid] = key;
+        refreshRsaPairs(key.kid);
+        document.getElementById('rsaPublic').value = key.public_pem;
+        document.getElementById('rsaPrivate').value = key.private_pem;
+        toast(`Paire RSA-${key.rsa_bits} générée.`, 'success');
+      } else {
+        if (key.decalage !== undefined) document.getElementById('paramDecalage').value = key.decalage;
+        if (key.a !== undefined) { document.getElementById('paramA').value = key.a; document.getElementById('paramB').value = key.b; }
+        if (key.cle !== undefined) document.getElementById('paramCle').value = key.cle;
+        if (key.matrice !== undefined) document.getElementById('paramMatrice').value = key.matrice;
+        if (key.lignes !== undefined) document.getElementById('paramLignes').value = key.lignes;
+        if (key.mot_cle !== undefined) document.getElementById('paramMotCle').value = key.mot_cle;
+        toast(key.description || 'Clé générée.', 'success');
+      }
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  });
+
+  function collectParamsSafe() {
+    try { return collectParams(); } catch (error) { return {}; }
+  }
+
+  document.getElementById('swapBtn').addEventListener('click', () => {
+    if (resultBox.classList.contains('empty')) { toast('Aucun résultat à réutiliser.', 'info'); return; }
+    textInput.value = resultBox.textContent.trim();
+    updateCounters();
+    currentMode = currentMode === 'encrypt' ? 'decrypt' : 'encrypt';
+    modeGroup.querySelectorAll('button').forEach((button) => {
+      button.classList.toggle('active', button.dataset.value === currentMode);
+    });
+    updateModeUi();
+    toast('Résultat placé dans le champ de saisie — mode inversé.', 'info');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    textInput.value = '';
+    resultBox.className = 'result-box empty';
+    resultBox.textContent = 'Le résultat apparaîtra ici après exécution.';
+    document.getElementById('resultSub').textContent = 'Aucune opération exécutée';
+    ['metricTime', 'metricIn', 'metricOut', 'metricAlgo'].forEach((id) => { document.getElementById(id).textContent = '—'; });
+    stepsCard.classList.add('hidden');
+    updateCounters();
+  });
+
+  document.getElementById('fillExampleBtn').addEventListener('click', () => {
+    textInput.value = currentMode === 'encrypt'
+      ? "Rendez-vous à minuit au pont de la rivière, apportez le manuscrit et la clé de bronze."
+      : textInput.value;
+    updateCounters();
+  });
+
+  /* --------------------------------------------------- RSA */
+  function refreshRsaPairs(selectedKid) {
+    const select = document.getElementById('rsaKeySelect');
+    const kids = Object.keys(rsaPairs);
+    if (!kids.length) { select.innerHTML = '<option value="">Aucune paire générée</option>'; return; }
+    select.innerHTML = kids.map((kid) => `<option value="${kid}" ${kid === selectedKid ? 'selected' : ''}>RSA-${rsaPairs[kid].rsa_bits} · ${kid.slice(0, 8)}…</option>`).join('');
+    select.dispatchEvent(new Event('change'));
+  }
+
+  document.getElementById('rsaKeySelect').addEventListener('change', (event) => {
+    const pair = rsaPairs[event.target.value];
+    document.getElementById('rsaPublic').value = pair ? pair.public_pem : '';
+    document.getElementById('rsaPrivate').value = pair ? pair.private_pem : '';
+  });
+
+  document.getElementById('generateRsaBtn').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const bits = Number(document.getElementById('paramRsaBits').value);
+    setLoading(button, true, `Génération RSA-${bits}...`);
+    try {
+      const payload = await apiJson('/api/texte/cle-aleatoire', { algorithme: 'rsa', parametres: { rsa_bits: bits } });
+      const key = payload.cle;
+      rsaPairs[key.kid] = key;
+      refreshRsaPairs(key.kid);
+      document.getElementById('rsaPublic').value = key.public_pem;
+      document.getElementById('rsaPrivate').value = key.private_pem;
+      toast(`Paire RSA-${key.rsa_bits} générée avec succès.`, 'success');
+    } catch (error) {
+      toast(error.message, 'error');
+    } finally {
+      setLoading(button, false);
+    }
+  });
+
+  document.getElementById('copyPublic').addEventListener('click', (event) => {
+    const value = document.getElementById('rsaPublic').value;
+    if (!value) { toast('Aucune clé publique disponible.', 'info'); return; }
+    copyText(value, event.currentTarget);
+  });
+  document.getElementById('copyPrivate').addEventListener('click', (event) => {
+    const value = document.getElementById('rsaPrivate').value;
+    if (!value) { toast('Aucune clé privée disponible.', 'info'); return; }
+    copyText(value, event.currentTarget);
+  });
+
+  /* --------------------------------------------------- Initialisation */
+  /* Présélection par URL (?algo=) depuis le menu */
+  (function applyPreset() {
+    const requested = new URLSearchParams(window.location.search).get('algo');
+    if (requested && ALGORITHMS.some((a) => a.id === requested)) {
+      algorithmSelect.value = requested;
+    }
+    if (new URLSearchParams(window.location.search).get('mode') === 'decrypt') {
+      currentMode = 'decrypt';
+      modeGroup.querySelectorAll('button').forEach((button) => {
+        button.classList.toggle('active', button.dataset.value === 'decrypt');
+      });
+    }
+  })();
+
+  updateFields();
+  updateModeUi();
+  updateCounters();
+</script>
+{% endblock %}
